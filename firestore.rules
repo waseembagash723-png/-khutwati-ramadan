@@ -1,0 +1,504 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.language in ['ar', 'en'] &&
+             (!('country' in data) || (data.country is string && data.country.size() <= 80)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+             (!('ramadanStartOffset' in data) || (data.ramadanStartOffset is int && data.ramadanStartOffset >= -2 && data.ramadanStartOffset <= 2)) &&
+             (!('ramadanDaysCount' in data) || (data.ramadanDaysCount is int && data.ramadanDaysCount >= 29 && data.ramadanDaysCount <= 30)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId == userId &&
+             data.language in ['ar', 'en'] &&
+             (!('darkMode' in data) || data.darkMode is bool) &&
+             data.wakeTimeMinutes is int && data.wakeTimeMinutes >= 0 && data.wakeTimeMinutes <= 1439 &&
+             data.sleepTimeMinutes is int && data.sleepTimeMinutes >= 0 && data.sleepTimeMinutes <= 1439 &&
+             (!('workStartMinutes' in data) || (data.workStartMinutes is int && data.workStartMinutes >= 0 && data.workStartMinutes <= 1439)) &&
+             (!('workEndMinutes' in data) || (data.workEndMinutes is int && data.workEndMinutes >= 0 && data.workEndMinutes <= 1439)) &&
+             (!('studyMode' in data) || data.studyMode is bool) &&
+             (!('flexibleWork' in data) || data.flexibleWork is bool) &&
+             (!('workFromHome' in data) || data.workFromHome is bool) &&
+             (!('freeHoursPerDay' in data) || (data.freeHoursPerDay is int && data.freeHoursPerDay >= 0 && data.freeHoursPerDay <= 24)) &&
+             data.khatmaTarget is int && data.khatmaTarget >= 1 && data.khatmaTarget <= 10 &&
+             (!('goals' in data) || (data.goals is list && data.goals.size() <= 20 && (data.goals.size() == 0 || data.goals[0] is string))) &&
+             (!('intensity' in data) || data.intensity in ['light', 'balanced', 'intensive']) &&
+             (!('challengesEnabled' in data) || data.challengesEnabled is bool) &&
+             (!('onboardingDone' in data) || data.onboardingDone is bool) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRamadanPlan(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.hijriYear is int && data.hijriYear >= 1440 && data.hijriYear <= 1500 &&
+             data.totalDays is int && data.totalDays >= 29 && data.totalDays <= 30 &&
+             data.approved is bool &&
+             data.dailyQuranPages is int && data.dailyQuranPages >= 1 && data.dailyQuranPages <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyScheduleItem(data, userId) {
+      return data.userId == userId &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+             data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 140 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.startMinutes is int && data.startMinutes >= 0 && data.startMinutes <= 1439 &&
+             data.endMinutes is int && data.endMinutes >= 0 && data.endMinutes <= 1440 &&
+             data.status in ['pending', 'completed', 'missed', 'rescheduled', 'skipped'] &&
+             (!('quranPages' in data) || (data.quranPages is int && data.quranPages >= 0 && data.quranPages <= 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyTask(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.priority in ['low', 'medium', 'high'] &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             (!('timeMinutes' in data) || (data.timeMinutes is int && data.timeMinutes >= 0 && data.timeMinutes <= 1439)) &&
+             (!('reminderEnabled' in data) || data.reminderEnabled is bool) &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPrayerSettings(data, userId) {
+      return data.userId == userId &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 100 &&
+             (!('countryName' in data) || (data.countryName is string && data.countryName.size() <= 100)) &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.timeZoneId is string && data.timeZoneId.size() >= 1 && data.timeZoneId.size() <= 80 &&
+             data.method is string && data.method.size() >= 1 && data.method.size() <= 40 &&
+             data.asrJuristic in ['shafi', 'hanafi'] &&
+             (!('fajrOffset' in data) || (data.fajrOffset is int && data.fajrOffset >= -60 && data.fajrOffset <= 60)) &&
+             (!('maghribOffset' in data) || (data.maghribOffset is int && data.maghribOffset >= -60 && data.maghribOffset <= 60)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuranProgress(data, userId) {
+      return data.userId == userId &&
+             data.currentPage is int && data.currentPage >= 1 && data.currentPage <= 604 &&
+             data.currentSurah is int && data.currentSurah >= 1 && data.currentSurah <= 114 &&
+             data.pagesReadToday is int && data.pagesReadToday >= 0 && data.pagesReadToday <= 604 &&
+             data.totalPagesRead is int && data.totalPagesRead >= 0 && data.totalPagesRead <= 6040 &&
+             data.khatmaTarget is int && data.khatmaTarget >= 1 && data.khatmaTarget <= 10 &&
+             (!('completedKhatmas' in data) || (data.completedKhatmas is int && data.completedKhatmas >= 0 && data.completedKhatmas <= 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuranBookmark(data, userId) {
+      return data.userId == userId &&
+             data.page is int && data.page >= 1 && data.page <= 604 &&
+             data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdhkarProgress(data, userId) {
+      return data.userId == userId &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             data.tasbeehCount is int && data.tasbeehCount >= 0 && data.tasbeehCount <= 100000 &&
+             data.totalTasbeeh is int && data.totalTasbeeh >= 0 && data.totalTasbeeh <= 10000000 &&
+             (!('morningDone' in data) || data.morningDone is bool) &&
+             (!('eveningDone' in data) || data.eveningDone is bool) &&
+             (!('completedIds' in data) || (data.completedIds is list && data.completedIds.size() <= 100 && (data.completedIds.size() == 0 || data.completedIds[0] is string))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChallengeRecord(data, userId) {
+      return data.userId == userId &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+             data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 140 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.progress is int && data.progress >= 0 && data.progress <= 1000 &&
+             data.target is int && data.target >= 1 && data.target <= 1000 &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAchievementRecord(data, userId) {
+      return data.userId == userId &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 60 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 120 &&
+             data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 120 &&
+             data.unlocked is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotificationSettings(data, userId) {
+      return data.userId == userId &&
+             data.suhoorEnabled is bool &&
+             data.prayersEnabled is bool &&
+             data.quranEnabled is bool &&
+             data.adhkarEnabled is bool &&
+             (!('tasksEnabled' in data) || data.tasksEnabled is bool) &&
+             data.leadMinutes is int && data.leadMinutes >= 0 && data.leadMinutes <= 120 &&
+             (!('quietStartHour' in data) || (data.quietStartHour is int && data.quietStartHour >= 0 && data.quietStartHour <= 23)) &&
+             (!('quietEndHour' in data) || (data.quietEndHour is int && data.quietEndHour >= 0 && data.quietEndHour <= 23)) &&
+             (!('language' in data) || data.language in ['ar', 'en']) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMealPlanItem(data, userId) {
+      return data.userId == userId &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             data.mealType in ['suhoor', 'iftar'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.prepMinutes is int && data.prepMinutes >= 0 && data.prepMinutes <= 600 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidShoppingItem(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             (!('quantity' in data) || (data.quantity is string && data.quantity.size() <= 60)) &&
+             data.purchased is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSleepRecord(data, userId) {
+      return data.userId == userId &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             data.bedMinutes is int && data.bedMinutes >= 0 && data.bedMinutes <= 1439 &&
+             data.wakeMinutes is int && data.wakeMinutes >= 0 && data.wakeMinutes <= 1439 &&
+             data.napMinutes is int && data.napMinutes >= 0 && data.napMinutes <= 480 &&
+             (!('qualityScore' in data) || (data.qualityScore is int && data.qualityScore >= 1 && data.qualityScore <= 100)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCharityRecord(data, userId) {
+      return data.userId == userId &&
+             data.ramadanDay is int && data.ramadanDay >= 1 && data.ramadanDay <= 30 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 12 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStatisticsSummary(data, userId) {
+      return data.userId == userId &&
+             data.completedDays is int && data.completedDays >= 0 && data.completedDays <= 30 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 30 &&
+             data.totalActivitiesCompleted is int && data.totalActivitiesCompleted >= 0 && data.totalActivitiesCompleted <= 100000 &&
+             data.totalQuranPages is int && data.totalQuranPages >= 0 && data.totalQuranPages <= 6040 &&
+             (!('weeklyCompletionRates' in data) || (data.weeklyCompletionRates is list && data.weeklyCompletionRates.size() <= 30 && (data.weeklyCompletionRates.size() == 0 || data.weeklyCompletionRates[0] is int))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER PROFILE & PRIVATE SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'language', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'language', 'country', 'city', 'ramadanStartOffset', 'ramadanDaysCount', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'language', 'country', 'city', 'ramadanStartOffset', 'ramadanDaysCount', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /user_preferences/{docId} {
+        allow get: if isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(docId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'language', 'wakeTimeMinutes', 'sleepTimeMinutes', 'khatmaTarget', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'language', 'darkMode', 'wakeTimeMinutes', 'sleepTimeMinutes', 'workStartMinutes', 'workEndMinutes', 'studyMode', 'flexibleWork', 'workFromHome', 'freeHoursPerDay', 'khatmaTarget', 'goals', 'intensity', 'challengesEnabled', 'onboardingDone', 'createdAt', 'updatedAt']) &&
+                         isValidUserPreferences(incoming(), userId);
+        allow update: if isValidId(docId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidUserPreferences(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['language', 'darkMode', 'wakeTimeMinutes', 'sleepTimeMinutes', 'workStartMinutes', 'workEndMinutes', 'studyMode', 'flexibleWork', 'workFromHome', 'freeHoursPerDay', 'khatmaTarget', 'goals', 'intensity', 'challengesEnabled', 'onboardingDone', 'updatedAt']);
+        allow delete: if isValidId(docId) && isOwner(userId);
+      }
+
+      match /ramadan_plans/{planId} {
+        allow get: if isValidId(planId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(planId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'hijriYear', 'totalDays', 'approved', 'dailyQuranPages', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'hijriYear', 'totalDays', 'approved', 'dailyQuranPages', 'createdAt', 'updatedAt']) &&
+                         isValidRamadanPlan(incoming(), userId);
+        allow update: if isValidId(planId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidRamadanPlan(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'hijriYear', 'totalDays', 'approved', 'dailyQuranPages', 'updatedAt']);
+        allow delete: if isValidId(planId) && isOwner(userId);
+      }
+
+      match /daily_schedules/{itemId} {
+        allow get: if isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(itemId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ramadanDay', 'titleEn', 'titleAr', 'category', 'startMinutes', 'endMinutes', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ramadanDay', 'titleEn', 'titleAr', 'category', 'startMinutes', 'endMinutes', 'status', 'quranPages', 'createdAt', 'updatedAt']) &&
+                         isValidDailyScheduleItem(incoming(), userId);
+        allow update: if isValidId(itemId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidDailyScheduleItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ramadanDay', 'titleEn', 'titleAr', 'category', 'startMinutes', 'endMinutes', 'status', 'quranPages', 'updatedAt']);
+        allow delete: if isValidId(itemId) && isOwner(userId);
+      }
+
+      match /daily_tasks/{taskId} {
+        allow get: if isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(taskId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'priority', 'ramadanDay', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'notes', 'category', 'priority', 'ramadanDay', 'timeMinutes', 'reminderEnabled', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidDailyTask(incoming(), userId);
+        allow update: if isValidId(taskId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidDailyTask(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'category', 'priority', 'ramadanDay', 'timeMinutes', 'reminderEnabled', 'completed', 'updatedAt']);
+        allow delete: if isValidId(taskId) && isOwner(userId);
+      }
+
+      match /prayer_settings/{docId} {
+        allow get: if isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(docId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'cityName', 'latitude', 'longitude', 'timeZoneId', 'method', 'asrJuristic', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cityName', 'countryName', 'latitude', 'longitude', 'timeZoneId', 'method', 'asrJuristic', 'fajrOffset', 'maghribOffset', 'createdAt', 'updatedAt']) &&
+                         isValidPrayerSettings(incoming(), userId);
+        allow update: if isValidId(docId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPrayerSettings(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['cityName', 'countryName', 'latitude', 'longitude', 'timeZoneId', 'method', 'asrJuristic', 'fajrOffset', 'maghribOffset', 'updatedAt']);
+        allow delete: if isValidId(docId) && isOwner(userId);
+      }
+
+      match /quran_progress/{docId} {
+        allow get: if isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(docId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'currentPage', 'currentSurah', 'pagesReadToday', 'totalPagesRead', 'khatmaTarget', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'currentPage', 'currentSurah', 'pagesReadToday', 'totalPagesRead', 'khatmaTarget', 'completedKhatmas', 'createdAt', 'updatedAt']) &&
+                         isValidQuranProgress(incoming(), userId);
+        allow update: if isValidId(docId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidQuranProgress(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['currentPage', 'currentSurah', 'pagesReadToday', 'totalPagesRead', 'khatmaTarget', 'completedKhatmas', 'updatedAt']);
+        allow delete: if isValidId(docId) && isOwner(userId);
+      }
+
+      match /quran_bookmarks/{bookmarkId} {
+        allow get: if isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(bookmarkId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'page', 'surahNumber', 'label', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'page', 'surahNumber', 'label', 'createdAt', 'updatedAt']) &&
+                         isValidQuranBookmark(incoming(), userId);
+        allow update: if isValidId(bookmarkId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidQuranBookmark(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['page', 'surahNumber', 'label', 'updatedAt']);
+        allow delete: if isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /adhkar_progress/{docId} {
+        allow get: if isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(docId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ramadanDay', 'tasbeehCount', 'totalTasbeeh', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ramadanDay', 'tasbeehCount', 'totalTasbeeh', 'morningDone', 'eveningDone', 'completedIds', 'createdAt', 'updatedAt']) &&
+                         isValidAdhkarProgress(incoming(), userId);
+        allow update: if isValidId(docId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAdhkarProgress(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ramadanDay', 'tasbeehCount', 'totalTasbeeh', 'morningDone', 'eveningDone', 'completedIds', 'updatedAt']);
+        allow delete: if isValidId(docId) && isOwner(userId);
+      }
+
+      match /challenges/{challengeId} {
+        allow get: if isValidId(challengeId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(challengeId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ramadanDay', 'titleEn', 'titleAr', 'category', 'progress', 'target', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ramadanDay', 'titleEn', 'titleAr', 'category', 'progress', 'target', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidChallengeRecord(incoming(), userId);
+        allow update: if isValidId(challengeId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidChallengeRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ramadanDay', 'titleEn', 'titleAr', 'category', 'progress', 'target', 'completed', 'updatedAt']);
+        allow delete: if isValidId(challengeId) && isOwner(userId);
+      }
+
+      match /achievements/{achievementId} {
+        allow get: if isValidId(achievementId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(achievementId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'code', 'titleEn', 'titleAr', 'unlocked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'code', 'titleEn', 'titleAr', 'unlocked', 'createdAt', 'updatedAt']) &&
+                         isValidAchievementRecord(incoming(), userId);
+        allow update: if isValidId(achievementId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAchievementRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['code', 'titleEn', 'titleAr', 'unlocked', 'updatedAt']);
+        allow delete: if isValidId(achievementId) && isOwner(userId);
+      }
+
+      match /notifications/{docId} {
+        allow get: if isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(docId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'suhoorEnabled', 'prayersEnabled', 'quranEnabled', 'adhkarEnabled', 'leadMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'suhoorEnabled', 'prayersEnabled', 'quranEnabled', 'adhkarEnabled', 'tasksEnabled', 'leadMinutes', 'quietStartHour', 'quietEndHour', 'language', 'createdAt', 'updatedAt']) &&
+                         isValidNotificationSettings(incoming(), userId);
+        allow update: if isValidId(docId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidNotificationSettings(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['suhoorEnabled', 'prayersEnabled', 'quranEnabled', 'adhkarEnabled', 'tasksEnabled', 'leadMinutes', 'quietStartHour', 'quietEndHour', 'language', 'updatedAt']);
+        allow delete: if isValidId(docId) && isOwner(userId);
+      }
+
+      match /meal_plans/{mealId} {
+        allow get: if isValidId(mealId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(mealId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ramadanDay', 'mealType', 'title', 'prepMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ramadanDay', 'mealType', 'title', 'prepMinutes', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidMealPlanItem(incoming(), userId);
+        allow update: if isValidId(mealId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMealPlanItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ramadanDay', 'mealType', 'title', 'prepMinutes', 'notes', 'updatedAt']);
+        allow delete: if isValidId(mealId) && isOwner(userId);
+      }
+
+      match /shopping_lists/{itemId} {
+        allow get: if isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(itemId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'purchased', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'quantity', 'purchased', 'createdAt', 'updatedAt']) &&
+                         isValidShoppingItem(incoming(), userId);
+        allow update: if isValidId(itemId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidShoppingItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'quantity', 'purchased', 'updatedAt']);
+        allow delete: if isValidId(itemId) && isOwner(userId);
+      }
+
+      match /sleep_records/{recordId} {
+        allow get: if isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(recordId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ramadanDay', 'bedMinutes', 'wakeMinutes', 'napMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ramadanDay', 'bedMinutes', 'wakeMinutes', 'napMinutes', 'qualityScore', 'createdAt', 'updatedAt']) &&
+                         isValidSleepRecord(incoming(), userId);
+        allow update: if isValidId(recordId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSleepRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ramadanDay', 'bedMinutes', 'wakeMinutes', 'napMinutes', 'qualityScore', 'updatedAt']);
+        allow delete: if isValidId(recordId) && isOwner(userId);
+      }
+
+      match /charity_records/{recordId} {
+        allow get: if isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(recordId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ramadanDay', 'title', 'amount', 'currency', 'category', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ramadanDay', 'title', 'amount', 'currency', 'category', 'createdAt', 'updatedAt']) &&
+                         isValidCharityRecord(incoming(), userId);
+        allow update: if isValidId(recordId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCharityRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ramadanDay', 'title', 'amount', 'currency', 'category', 'updatedAt']);
+        allow delete: if isValidId(recordId) && isOwner(userId);
+      }
+
+      match /statistics/{docId} {
+        allow get: if isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(docId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'completedDays', 'streakDays', 'totalActivitiesCompleted', 'totalQuranPages', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'completedDays', 'streakDays', 'totalActivitiesCompleted', 'totalQuranPages', 'weeklyCompletionRates', 'createdAt', 'updatedAt']) &&
+                         isValidStatisticsSummary(incoming(), userId);
+        allow update: if isValidId(docId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStatisticsSummary(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completedDays', 'streakDays', 'totalActivitiesCompleted', 'totalQuranPages', 'weeklyCompletionRates', 'updatedAt']);
+        allow delete: if isValidId(docId) && isOwner(userId);
+      }
+    }
+  }
+}

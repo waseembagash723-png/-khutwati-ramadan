@@ -1,0 +1,6 @@
+{
+  "name": "Khutwati Ramadan",
+  "description": "Smart bilingual Ramadan planning, scheduling, prayer times, Quran Khatma tracking, Adhkar, and AI Ramadan assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

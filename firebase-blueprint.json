@@ -1,0 +1,371 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and account summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "country": { "type": "string" },
+        "city": { "type": "string" },
+        "ramadanStartOffset": { "type": "integer" },
+        "ramadanDaysCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "language", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Daily routine, sleep/work hours, goals, and planning preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "darkMode": { "type": "boolean" },
+        "wakeTimeMinutes": { "type": "integer" },
+        "sleepTimeMinutes": { "type": "integer" },
+        "workStartMinutes": { "type": "integer" },
+        "workEndMinutes": { "type": "integer" },
+        "studyMode": { "type": "boolean" },
+        "flexibleWork": { "type": "boolean" },
+        "workFromHome": { "type": "boolean" },
+        "freeHoursPerDay": { "type": "integer" },
+        "khatmaTarget": { "type": "integer" },
+        "goals": { "type": "array" },
+        "intensity": { "type": "string", "enum": ["light", "balanced", "intensive"] },
+        "challengesEnabled": { "type": "boolean" },
+        "onboardingDone": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "wakeTimeMinutes", "sleepTimeMinutes", "khatmaTarget", "createdAt", "updatedAt"]
+    },
+    "RamadanPlan": {
+      "title": "RamadanPlan",
+      "description": "Active 30-day Ramadan master plan metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "hijriYear": { "type": "integer" },
+        "totalDays": { "type": "integer" },
+        "approved": { "type": "boolean" },
+        "dailyQuranPages": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "hijriYear", "totalDays", "approved", "dailyQuranPages", "createdAt", "updatedAt"]
+    },
+    "DailyScheduleItem": {
+      "title": "DailyScheduleItem",
+      "description": "Scheduled activity block for a specific Ramadan day",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ramadanDay": { "type": "integer" },
+        "titleEn": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "category": { "type": "string" },
+        "startMinutes": { "type": "integer" },
+        "endMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "completed", "missed", "rescheduled", "skipped"] },
+        "quranPages": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ramadanDay", "titleEn", "titleAr", "category", "startMinutes", "endMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "DailyTask": {
+      "title": "DailyTask",
+      "description": "User custom task integrated with Ramadan schedule",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "ramadanDay": { "type": "integer" },
+        "timeMinutes": { "type": "integer" },
+        "reminderEnabled": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "priority", "ramadanDay", "completed", "createdAt", "updatedAt"]
+    },
+    "PrayerSettings": {
+      "title": "PrayerSettings",
+      "description": "Prayer calculation method, location, and manual offsets",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "countryName": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "timeZoneId": { "type": "string" },
+        "method": { "type": "string" },
+        "asrJuristic": { "type": "string", "enum": ["shafi", "hanafi"] },
+        "fajrOffset": { "type": "integer" },
+        "maghribOffset": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cityName", "latitude", "longitude", "timeZoneId", "method", "asrJuristic", "createdAt", "updatedAt"]
+    },
+    "QuranProgress": {
+      "title": "QuranProgress",
+      "description": "Khatma reading progress and current page state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "currentPage": { "type": "integer" },
+        "currentSurah": { "type": "integer" },
+        "pagesReadToday": { "type": "integer" },
+        "totalPagesRead": { "type": "integer" },
+        "khatmaTarget": { "type": "integer" },
+        "completedKhatmas": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "currentPage", "currentSurah", "pagesReadToday", "totalPagesRead", "khatmaTarget", "createdAt", "updatedAt"]
+    },
+    "QuranBookmark": {
+      "title": "QuranBookmark",
+      "description": "Saved Mushaf page bookmark",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "page": { "type": "integer" },
+        "surahNumber": { "type": "integer" },
+        "label": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "page", "surahNumber", "label", "createdAt", "updatedAt"]
+    },
+    "AdhkarProgress": {
+      "title": "AdhkarProgress",
+      "description": "Daily Adhkar and digital Tasbeeh counts",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ramadanDay": { "type": "integer" },
+        "tasbeehCount": { "type": "integer" },
+        "totalTasbeeh": { "type": "integer" },
+        "morningDone": { "type": "boolean" },
+        "eveningDone": { "type": "boolean" },
+        "completedIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ramadanDay", "tasbeehCount", "totalTasbeeh", "createdAt", "updatedAt"]
+    },
+    "ChallengeRecord": {
+      "title": "ChallengeRecord",
+      "description": "Daily Ramadan challenge progress",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ramadanDay": { "type": "integer" },
+        "titleEn": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "category": { "type": "string" },
+        "progress": { "type": "integer" },
+        "target": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ramadanDay", "titleEn", "titleAr", "category", "progress", "target", "completed", "createdAt", "updatedAt"]
+    },
+    "AchievementRecord": {
+      "title": "AchievementRecord",
+      "description": "Unlocked Ramadan milestone badges",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "code": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "unlocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "code", "titleEn", "titleAr", "unlocked", "createdAt", "updatedAt"]
+    },
+    "NotificationSettings": {
+      "title": "NotificationSettings",
+      "description": "Category notification toggles and quiet hours",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "suhoorEnabled": { "type": "boolean" },
+        "prayersEnabled": { "type": "boolean" },
+        "quranEnabled": { "type": "boolean" },
+        "adhkarEnabled": { "type": "boolean" },
+        "tasksEnabled": { "type": "boolean" },
+        "leadMinutes": { "type": "integer" },
+        "quietStartHour": { "type": "integer" },
+        "quietEndHour": { "type": "integer" },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "suhoorEnabled", "prayersEnabled", "quranEnabled", "adhkarEnabled", "leadMinutes", "createdAt", "updatedAt"]
+    },
+    "MealPlanItem": {
+      "title": "MealPlanItem",
+      "description": "Suhoor and Iftar meal schedule item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ramadanDay": { "type": "integer" },
+        "mealType": { "type": "string", "enum": ["suhoor", "iftar"] },
+        "title": { "type": "string" },
+        "prepMinutes": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ramadanDay", "mealType", "title", "prepMinutes", "createdAt", "updatedAt"]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "Grocery shopping list item for Suhoor/Iftar",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "quantity": { "type": "string" },
+        "purchased": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "purchased", "createdAt", "updatedAt"]
+    },
+    "SleepRecord": {
+      "title": "SleepRecord",
+      "description": "Daily sleep log and rest target",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ramadanDay": { "type": "integer" },
+        "bedMinutes": { "type": "integer" },
+        "wakeMinutes": { "type": "integer" },
+        "napMinutes": { "type": "integer" },
+        "qualityScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ramadanDay", "bedMinutes", "wakeMinutes", "napMinutes", "createdAt", "updatedAt"]
+    },
+    "CharityRecord": {
+      "title": "CharityRecord",
+      "description": "Daily sadaqah donation and zakat calculation log",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ramadanDay": { "type": "integer" },
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ramadanDay", "title", "amount", "currency", "category", "createdAt", "updatedAt"]
+    },
+    "StatisticsSummary": {
+      "title": "StatisticsSummary",
+      "description": "Aggregated Ramadan productivity and worship metrics",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "completedDays": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "totalActivitiesCompleted": { "type": "integer" },
+        "totalQuranPages": { "type": "integer" },
+        "weeklyCompletionRates": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "completedDays", "streakDays", "totalActivitiesCompleted", "totalQuranPages", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document"
+    },
+    "/users/{userId}/user_preferences/{docId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User routine and Ramadan goal preferences"
+    },
+    "/users/{userId}/ramadan_plans/{planId}": {
+      "schema": { "$ref": "#/entities/RamadanPlan" },
+      "description": "Generated 30-day Ramadan master plan"
+    },
+    "/users/{userId}/daily_schedules/{itemId}": {
+      "schema": { "$ref": "#/entities/DailyScheduleItem" },
+      "description": "Scheduled daily worship and routine timeline blocks"
+    },
+    "/users/{userId}/daily_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/DailyTask" },
+      "description": "User personal and worship tasks"
+    },
+    "/users/{userId}/prayer_settings/{docId}": {
+      "schema": { "$ref": "#/entities/PrayerSettings" },
+      "description": "User prayer calculation settings and city coordinates"
+    },
+    "/users/{userId}/quran_progress/{docId}": {
+      "schema": { "$ref": "#/entities/QuranProgress" },
+      "description": "Khatma reading progress and daily page counter"
+    },
+    "/users/{userId}/quran_bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/QuranBookmark" },
+      "description": "Mushaf page bookmarks"
+    },
+    "/users/{userId}/adhkar_progress/{docId}": {
+      "schema": { "$ref": "#/entities/AdhkarProgress" },
+      "description": "Daily Adhkar and Tasbeeh counts"
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeRecord" },
+      "description": "Daily Ramadan challenges"
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/AchievementRecord" },
+      "description": "Unlocked achievement badges"
+    },
+    "/users/{userId}/notifications/{docId}": {
+      "schema": { "$ref": "#/entities/NotificationSettings" },
+      "description": "Notification preferences and quiet hours"
+    },
+    "/users/{userId}/meal_plans/{mealId}": {
+      "schema": { "$ref": "#/entities/MealPlanItem" },
+      "description": "Suhoor and Iftar meal plans"
+    },
+    "/users/{userId}/shopping_lists/{itemId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "Grocery shopping list items"
+    },
+    "/users/{userId}/sleep_records/{recordId}": {
+      "schema": { "$ref": "#/entities/SleepRecord" },
+      "description": "Daily sleep tracking records"
+    },
+    "/users/{userId}/charity_records/{recordId}": {
+      "schema": { "$ref": "#/entities/CharityRecord" },
+      "description": "Charity and Sadaqah donation records"
+    },
+    "/users/{userId}/statistics/{docId}": {
+      "schema": { "$ref": "#/entities/StatisticsSummary" },
+      "description": "Aggregated Ramadan statistics summary"
+    }
+  }
+}
