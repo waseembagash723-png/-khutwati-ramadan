@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,33 +21,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,11 +84,19 @@ import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SuccessGreen
 import kotlin.math.ceil
 
-@OptIn(ExperimentalLayoutApi::class)
+private data class OfficialToolEntry(
+    val number: String,
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val route: String
+)
+
 @Composable
 fun DashboardScreen(
     bundle: DashboardUiBundle,
     strings: AppStrings,
+    onToggleLanguage: () -> Unit,
     onToggleSchedule: (DailyScheduleItem) -> Unit,
     onRescheduleMissed: (DailyScheduleItem) -> Unit,
     onSkipMissed: (DailyScheduleItem) -> Unit,
@@ -126,128 +131,177 @@ fun DashboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Curved Deep Emerald Header + Date Pill
+        // Curved Official Emerald Header with 1-Tap Language Toggle & Date Bar
         item {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(listOf(EmeraldDeep, EmeraldSecondary)),
-                            RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
-                        )
-                        .statusBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 18.dp)
-                ) {
-                    IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
-                    Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(listOf(EmeraldDeep, EmeraldSecondary)),
+                        RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
+            ) {
+                IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(PremiumGold.copy(alpha = 0.25f))
+                                    .clickable { onNavigate("profile") },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Person, contentDescription = strings.navProfile, tint = PremiumGold)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "$greeting ${bundle.localState.profile.displayName}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (isArabic) bundle.localState.profile.city else bundle.localState.prayerSettings.cityName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = PremiumGoldLight,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(onClick = onToggleLanguage)
+                                    .testTag("dash_language_toggle"),
+                                shape = RoundedCornerShape(50),
+                                color = EmeraldDeep.copy(alpha = 0.72f),
+                                border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.75f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Language,
+                                        contentDescription = strings.languageLabel,
+                                        tint = PremiumGold,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (isArabic) "English" else "العربية",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = { onNavigate("notifications") },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dash_notif_button")
+                            ) {
+                                Icon(
+                                    Icons.Default.Notifications,
+                                    contentDescription = strings.notificationsTitle,
+                                    tint = PureWhite
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Date Bar + Quick Hint
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onNavigate("calendar") },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                        border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
+                            Text(
+                                text = "$hijriFormatted  •  $gregFormatted",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = EmeraldDeep,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .clip(CircleShape)
-                                        .background(PremiumGold.copy(alpha = 0.25f))
-                                        .clickable { onNavigate("profile") },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.Person, contentDescription = strings.navProfile, tint = PremiumGold)
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "$greeting ${bundle.localState.profile.displayName}",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = PureWhite,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = if (isArabic) bundle.localState.profile.city else bundle.localState.prayerSettings.cityName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = PremiumGoldLight
-                                    )
-                                }
-                            }
-                            Row {
-                                IconButton(
-                                    onClick = { onNavigate("ai_assistant") },
-                                    modifier = Modifier.testTag("dash_ai_button")
-                                ) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = strings.aiAssistantTitle, tint = PremiumGold)
-                                }
-                                IconButton(
-                                    onClick = { onNavigate("notifications") },
-                                    modifier = Modifier.testTag("dash_notif_button")
-                                ) {
-                                    Icon(Icons.Default.Notifications, contentDescription = strings.notificationsTitle, tint = PureWhite)
-                                }
-                            }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                Icons.Default.CalendarMonth,
+                                contentDescription = strings.monthlyCalendarTitle,
+                                tint = PremiumGoldDark,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
+                    }
 
-                        Spacer(Modifier.height(14.dp))
-                        // Date Pill matching Mockup 2
+                    if (!bundle.isOnline) {
+                        Spacer(Modifier.height(8.dp))
                         Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigate("calendar") },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                            shape = RoundedCornerShape(50),
+                            color = EmeraldDeep.copy(alpha = 0.72f),
+                            border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.55f))
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "$hijriFormatted  |  $gregFormatted",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = EmeraldDeep,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Icon(Icons.Default.CalendarMonth, contentDescription = strings.monthlyCalendarTitle, tint = PremiumGoldDark, modifier = Modifier.size(20.dp))
-                            }
-                        }
-
-                        if (!bundle.isOnline) {
-                            Spacer(Modifier.height(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = EmeraldDeep.copy(alpha = 0.65f),
-                                border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.55f))
-                            ) {
-                                Text(
-                                    text = if (isArabic) "وضع بدون نت • كافة المزايا المحلية تعمل بكفاءة"
-                                    else "Offline Mode • All local features active",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = PremiumGoldLight,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
-                            }
+                            Text(
+                                text = if (isArabic) "وضع بدون نت • كل المزايا المحلية والمصحف تعمل بكفاءة"
+                                else "Offline Ready • Schedule, Prayers & Mushaf active",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PremiumGoldLight,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Last 10 Nights / Eid Mode Quick Banner
+        // Last 10 Nights / Eid Seasonal Banner when active
         if (cd.hijriDate.isLastTenNights) {
             item {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
+                        .minimumInteractiveComponentSize()
                         .clickable { onNavigate("last_ten_nights") },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = EmeraldDeep),
@@ -259,12 +313,21 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Default.Star, contentDescription = null, tint = PremiumGold)
                         Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = strings.lastTenNightsTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PureWhite,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.lastTenNightsTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = PureWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (isArabic) "جدول خاص ومكثف لليالي الوتر وليلة القدر"
+                                else "Special schedule for odd nights & Laylat al-Qadr",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PremiumGoldLight
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = PremiumGold)
                     }
                 }
             }
@@ -274,6 +337,7 @@ fun DashboardScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
+                        .minimumInteractiveComponentSize()
                         .clickable { onNavigate("eid_mode") },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = PremiumGold)
@@ -281,13 +345,31 @@ fun DashboardScreen(
                     Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = EmeraldDeep)
                         Spacer(Modifier.width(10.dp))
-                        Text(strings.eidModeTitle, style = MaterialTheme.typography.titleMedium, color = EmeraldDeep, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = strings.eidModeTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = EmeraldDeep,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = EmeraldDeep)
                     }
                 }
             }
         }
 
-        // 2. Hero Iftar Countdown Card (Matches Mockups 1 & 2!)
+        // SECTION 1: Today's Key Times (Iftar Countdown + Next Prayer)
+        item {
+            OfficialSectionHeader(
+                number = if (isArabic) "١" else "1",
+                title = if (isArabic) "أوقات اليوم المهمة" else "Today's Key Times",
+                subtitle = if (isArabic) "عدّاد الإفطار المباشر والصلاة القادمة حسب مدينتك"
+                else "Live Iftar countdown and next prayer time for your city",
+                actionLabel = strings.prayerTimesTitle,
+                onAction = { onNavigate("prayer_times") }
+            )
+        }
+
         item {
             Card(
                 modifier = Modifier
@@ -295,7 +377,7 @@ fun DashboardScreen(
                     .padding(horizontal = 16.dp)
                     .testTag("iftar_countdown_card"),
                 shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.2.dp, PremiumGold.copy(alpha = 0.75f)),
+                border = BorderStroke(1.2.dp, PremiumGold.copy(alpha = 0.78f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
             ) {
                 Box(
@@ -312,14 +394,14 @@ fun DashboardScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(width = 92.dp, height = 118.dp)
-                                .clip(RoundedCornerShape(topStart = 46.dp, topEnd = 46.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
+                                .size(width = 90.dp, height = 114.dp)
+                                .clip(RoundedCornerShape(topStart = 45.dp, topEnd = 45.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
                                 .background(EmeraldDeep),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.img_ramadan_lantern),
-                                contentDescription = "Ramadan Lantern",
+                                contentDescription = strings.timeUntilIftar,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -354,12 +436,12 @@ fun DashboardScreen(
             }
         }
 
-        // 3. Next Prayer Card (Matches Mockup 1 Center Phone with Split Mosque Skyline!)
         item {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
+                    .minimumInteractiveComponentSize()
                     .clickable { onNavigate("prayer_times") }
                     .testTag("next_prayer_card"),
                 shape = RoundedCornerShape(22.dp),
@@ -383,7 +465,10 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(
                                 text = if (isArabic) cd.nextPrayerTimeAr else cd.nextPrayerTimeEn,
                                 style = MaterialTheme.typography.titleLarge,
@@ -403,21 +488,39 @@ fun DashboardScreen(
                                 )
                             }
                         }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (isArabic) "اضغط لعرض جميع مواقيت الصلاة أو تغيير المدينة"
+                            else "Tap to view all 5 prayers or change city",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Image(
                         painter = painterResource(R.drawable.img_mosque_banner),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .width(126.dp)
-                            .height(84.dp)
+                            .width(120.dp)
+                            .height(92.dp)
                             .clip(RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp))
                     )
                 }
             }
         }
 
-        // 4. Daily Progress Card (Matches Mockups 1 & 2!)
+        // SECTION 2: Today's Schedule & Progress
+        item {
+            OfficialSectionHeader(
+                number = if (isArabic) "٢" else "2",
+                title = if (isArabic) "جدولك وإنجازك اليوم" else "Today's Schedule & Progress",
+                subtitle = if (isArabic) "اضغط على الدائرة بجانب أي نشاط لتحديده كمكتمل فوراً"
+                else "Tap the circle beside any activity to mark it completed",
+                actionLabel = strings.viewAll,
+                onAction = { onNavigate("plan") }
+            )
+        }
+
         item {
             Card(
                 modifier = Modifier
@@ -437,7 +540,7 @@ fun DashboardScreen(
                     CircularProgressRing(
                         progress = completionPct / 100f,
                         centerText = "$completionPct%",
-                        size = 78.dp,
+                        size = 76.dp,
                         strokeWidth = 8.dp
                     )
                     Spacer(Modifier.width(16.dp))
@@ -470,7 +573,6 @@ fun DashboardScreen(
             }
         }
 
-        // Missed Activity Banner (if applicable)
         if (missedItem != null) {
             item {
                 Box(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -486,30 +588,7 @@ fun DashboardScreen(
             }
         }
 
-        // 5. Today's Plan Timeline
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = strings.todaysPlanTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                TextButton(
-                    onClick = { onNavigate("plan") },
-                    modifier = Modifier.testTag("view_all_plan_button")
-                ) {
-                    Text(strings.viewAll, color = EmeraldSecondary, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        items(todayItems.take(5).size) { idx ->
+        items(todayItems.take(4).size) { idx ->
             val item = todayItems[idx]
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 ScheduleTimelineCard(
@@ -521,7 +600,38 @@ fun DashboardScreen(
             }
         }
 
-        // 6. Quran Khatma Card (Matches Mockups 1 & 2 Right Phone with Rehal + Gold Button + Monthly Goal!)
+        item {
+            OutlinedButton(
+                onClick = { onNavigate("plan") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(48.dp)
+                    .testTag("view_all_plan_button"),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, EmeraldSecondary.copy(alpha = 0.5f))
+            ) {
+                Text(
+                    text = if (isArabic) "عرض وتعديل جدول اليوم والـ 30 يوماً بالكامل"
+                    else "Open & Edit Full 30-Day Schedule",
+                    color = EmeraldDeep,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // SECTION 3: Daily Quran Reading & Khatma
+        item {
+            OfficialSectionHeader(
+                number = if (isArabic) "٣" else "3",
+                title = if (isArabic) "وردك اليومي من القرآن الكريم" else "Daily Quran & Khatma",
+                subtitle = if (isArabic) "المصحف الشريف الكامل (604 صفحة) بالرسم العثماني مع تتبع الختمة"
+                else "Full 604-page Mushaf offline with automatic Khatma progress",
+                actionLabel = strings.continueReading,
+                onAction = { onNavigate("quran") }
+            )
+        }
+
         item {
             Card(
                 modifier = Modifier
@@ -542,7 +652,7 @@ fun DashboardScreen(
                             progress = khatmaPct / 100f,
                             centerText = "$khatmaPct%",
                             subLabel = strings.khatmaProgressLabel,
-                            size = 104.dp,
+                            size = 100.dp,
                             strokeWidth = 10.dp
                         )
                         Image(
@@ -550,7 +660,7 @@ fun DashboardScreen(
                             contentDescription = strings.quranCardTitle,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(122.dp)
+                                .size(116.dp)
                                 .clip(RoundedCornerShape(22.dp))
                         )
                     }
@@ -584,7 +694,7 @@ fun DashboardScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     GoldPrimaryButton(
-                        text = strings.continueReading,
+                        text = if (isArabic) "افتح المصحف الشريف (604 صفحة)" else "Open Holy Quran (604 Pages)",
                         onClick = { onNavigate("quran") },
                         icon = Icons.Default.MenuBook,
                         modifier = Modifier
@@ -606,8 +716,8 @@ fun DashboardScreen(
                             Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = PremiumGoldDark, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (isArabic) "هدفك لهذا الشهر: ${quran.khatmaTarget} ختمة (${bundle.localState.profile.ramadanDaysCount} يوم) • اليوم $dailyTarget صفحة"
-                                else "Monthly Goal: ${quran.khatmaTarget} Khatma (${bundle.localState.profile.ramadanDaysCount} Days) • $dailyTarget p/day",
+                                text = if (isArabic) "هدفك لهذا الشهر: ${quran.khatmaTarget} ختمة (${bundle.localState.profile.ramadanDaysCount} يوم) • الورد اليومي $dailyTarget صفحة"
+                                else "Monthly Goal: ${quran.khatmaTarget} Khatma (${bundle.localState.profile.ramadanDaysCount} Days) • $dailyTarget pages/day",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = EmeraldDeep,
                                 fontWeight = FontWeight.SemiBold
@@ -618,48 +728,77 @@ fun DashboardScreen(
             }
         }
 
-        // 7. Quick Actions Grid
+        // SECTION 4: Organized, Self-Explanatory App Sections
         item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = strings.quickActionsTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(10.dp))
-                val actions = listOf(
-                    Triple(strings.navPlan, Icons.Default.Schedule, "plan"),
-                    Triple(strings.prayerTimesTitle, Icons.Default.Mosque, "prayer_times"),
-                    Triple(strings.adhkarTitle, Icons.Default.Spa, "adhkar"),
-                    Triple(strings.taskManagerTitle, Icons.Default.Checklist, "tasks"),
-                    Triple(strings.challengesTitle, Icons.Default.EmojiEvents, "challenges"),
-                    Triple(strings.aiAssistantTitle, Icons.Default.AutoAwesome, "ai_assistant"),
-                    Triple(strings.monthlyCalendarTitle, Icons.Default.CalendarMonth, "calendar"),
-                    Triple(strings.mealPlannerTitle, Icons.Default.Restaurant, "meals"),
-                    Triple(strings.sleepManagerTitle, Icons.Default.Bedtime, "sleep"),
-                    Triple(strings.zakatCalculatorTitle, Icons.Default.VolunteerActivism, "zakat"),
-                    Triple(strings.statisticsTitle, Icons.Default.BarChart, "progress"),
-                    Triple(strings.lastTenNightsTitle, Icons.Default.CheckCircle, "last_ten_nights")
-                )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    maxItemsInEachRow = 3
-                ) {
-                    actions.forEach { (label, icon, route) ->
-                        QuickActionTile(
-                            label = label,
-                            icon = icon,
-                            onClick = { onNavigate(route) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
+            OfficialSectionHeader(
+                number = if (isArabic) "٤" else "4",
+                title = if (isArabic) "أقسام التطبيق — مرتبة وموضحة" else "Organized App Sections",
+                subtitle = if (isArabic) "كل قسم موضح بوظيفته لتصل لما تريد فوراً وبسهولة"
+                else "Every section clearly explained so you reach what you need fast"
+            )
         }
 
-        // 8. Sponsored Ad Slot (30% balanced rate, online only)
+        val orderedTools = listOf(
+            OfficialToolEntry(
+                number = if (isArabic) "١" else "1",
+                title = if (isArabic) "مواقيت الصلاة والأذان" else "Prayer Times & City",
+                description = if (isArabic) "عرض الصلوات الخمس بدقة واختيار مدينتك يدوياً أو عبر GPS"
+                else "View accurate 5 daily prayers and set your city manually or via GPS",
+                icon = Icons.Default.Mosque,
+                route = "prayer_times"
+            ),
+            OfficialToolEntry(
+                number = if (isArabic) "٢" else "2",
+                title = if (isArabic) "الأذكار والمسبحة الرقمية" else "Adhkar & Digital Tasbeeh",
+                description = if (isArabic) "أذكار الصباح والمساء وبعد الصلاة مع مسبحة سهلة للتسبيح"
+                else "Morning, evening & after-prayer adhkar with an easy Tasbeeh counter",
+                icon = Icons.Default.Spa,
+                route = "adhkar"
+            ),
+            OfficialToolEntry(
+                number = if (isArabic) "٣" else "3",
+                title = if (isArabic) "المساعد الرمضاني الذكي" else "Smart Ramadan Assistant",
+                description = if (isArabic) "يرتب يومك ويقترح جداول العبادات ويعمل بالإنترنت وبدونه"
+                else "Organizes your day and ibadah plans both online and offline",
+                icon = Icons.Default.AutoAwesome,
+                route = "ai_assistant"
+            ),
+            OfficialToolEntry(
+                number = if (isArabic) "٤" else "4",
+                title = if (isArabic) "المهام والتحديات اليومية" else "Tasks & Daily Challenges",
+                description = if (isArabic) "سجّل مهامك اليومية وتابع إنجازاتك وتحدي شهر رمضان"
+                else "Manage personal tasks and complete daily Ramadan challenges",
+                icon = Icons.Default.Checklist,
+                route = "tasks"
+            ),
+            OfficialToolEntry(
+                number = if (isArabic) "٥" else "5",
+                title = if (isArabic) "تخصيص خطتك بسهولة" else "Customize Your Plan",
+                description = if (isArabic) "عدّل اسمك ومدينتك وساعات النوم والعمل وهدف الختمة في خطوات واضحة"
+                else "Adjust your name, city, sleep/work hours & Khatma goal anytime",
+                icon = Icons.Default.Tune,
+                route = "onboarding"
+            ),
+            OfficialToolEntry(
+                number = if (isArabic) "٦" else "6",
+                title = if (isArabic) "جميع الأقسام والأدوات" else "All Sections & Tools",
+                description = if (isArabic) "التقويم، الوجبات، النوم، حاسبة الزكاة، الإحصائيات والإعدادات"
+                else "Ramadan calendar, meals, sleep, zakat calculator, stats & settings",
+                icon = Icons.Default.GridView,
+                route = "more"
+            )
+        )
+
+        items(orderedTools.size) { index ->
+            val tool = orderedTools[index]
+            OfficialDashboardToolCard(
+                tool = tool,
+                onClick = { onNavigate(tool.route) },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+
+        // Sponsored Ad Slot (30% balanced rate, online only)
         item {
             SponsoredAdCard(
                 placementKey = "dashboard_footer",
@@ -672,35 +811,155 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun QuickActionTile(
-    label: String,
-    icon: ImageVector,
+private fun OfficialSectionHeader(
+    number: String,
+    title: String,
+    subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = EmeraldDeep,
+                    border = BorderStroke(1.2.dp, PremiumGold),
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = number,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PremiumGoldLight,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (actionLabel != null && onAction != null) {
+                TextButton(
+                    onClick = onAction,
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text(
+                        text = actionLabel,
+                        color = EmeraldSecondary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 40.dp)
+        )
+        Spacer(Modifier.height(6.dp))
+        HorizontalDivider(color = PremiumGold.copy(alpha = 0.28f), thickness = 1.dp)
+    }
+}
+
+@Composable
+private fun OfficialDashboardToolCard(
+    tool: OfficialToolEntry,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier
-            .height(86.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+            .testTag("dash_tool_${tool.route}"),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = label, tint = EmeraldDeep, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(EmeraldDeep),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = tool.icon,
+                    contentDescription = tool.title,
+                    tint = PremiumGold,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = PremiumGoldLight.copy(alpha = 0.55f)
+                    ) {
+                        Text(
+                            text = tool.number,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = EmeraldDeep,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = tool.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = tool.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = EmeraldSecondary
             )
         }
     }

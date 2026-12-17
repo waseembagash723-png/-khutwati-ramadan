@@ -197,7 +197,7 @@ private fun KhutwatiRootApp(
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = "splash"
+                    startDestination = "home"
                 ) {
                     composable("splash") {
                         SplashScreen {
@@ -262,7 +262,15 @@ private fun KhutwatiRootApp(
                                 draftProfile = p
                                 draftPrefs = pref
                                 draftPrayer = pray
-                                navController.navigate("plan_preview")
+                                viewModel.completeOnboardingAndGeneratePlan(
+                                    p,
+                                    pref,
+                                    pray,
+                                    approved = true
+                                )
+                                navController.navigate("home") {
+                                    popUpTo(0) { inclusive = true }
+                                }
                             }
                         )
                     }
@@ -292,6 +300,10 @@ private fun KhutwatiRootApp(
                         DashboardScreen(
                             bundle = bundle,
                             strings = strings,
+                            onToggleLanguage = {
+                                val nextLang = if (isArabic) AppLanguage.EN else AppLanguage.AR
+                                viewModel.setLanguage(nextLang)
+                            },
                             onToggleSchedule = { item ->
                                 val nextStatus = if (item.status == ScheduleStatus.COMPLETED.raw) ScheduleStatus.PENDING else ScheduleStatus.COMPLETED
                                 viewModel.toggleScheduleStatus(item, nextStatus)
@@ -484,7 +496,7 @@ private fun KhutwatiRootApp(
                             onDismissExport = { viewModel.clearExportDialog() },
                             onDeleteAllData = {
                                 viewModel.deleteAllData()
-                                navController.navigate("welcome") {
+                                navController.navigate("home") {
                                     popUpTo(0) { inclusive = true }
                                 }
                             },
