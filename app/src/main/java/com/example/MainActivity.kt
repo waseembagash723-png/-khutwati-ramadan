@@ -5,11 +5,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,18 +22,24 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -92,11 +101,14 @@ import com.example.ui.screens.StatisticsScreen
 import com.example.ui.screens.TaskManagerScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.screens.ZakatAndCharityScreen
+import com.example.ui.components.KhutwatiSideDrawerSheet
+import com.example.ui.components.LocalOpenDrawer
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldMidnight
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.KhutwatiTheme
+import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldLight
 
 class MainActivity : ComponentActivity() {
@@ -169,6 +181,13 @@ private fun KhutwatiRootApp(
 
     val topTabRoutes = setOf("home", "quran", "profile", "settings", "more")
     val showBottomBar = currentRoute in topTabRoutes
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    val drawerAllowed = currentRoute !in setOf("splash", "language", "welcome", "onboarding", "plan_preview")
+
+    BackHandler(enabled = drawerState.isOpen) {
+        drawerScope.launch { drawerState.close() }
+    }
 
     fun navigateTop(route: String) {
         TactileFeedback.playTap(context, bundle.localState.notificationSettings.adhanSoundEnabled)
@@ -182,8 +201,37 @@ private fun KhutwatiRootApp(
     }
 
     KhutwatiTheme(darkTheme = bundle.localState.darkMode, isArabic = isArabic) {
-        Scaffold(
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        CompositionLocalProvider(
+            LocalOpenDrawer provides if (drawerAllowed) {
+                { drawerScope.launch { drawerState.open() } }
+            } else null
+        ) {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = drawerAllowed,
+                drawerContent = {
+                    KhutwatiSideDrawerSheet(
+                        bundle = bundle,
+                        currentRoute = currentRoute,
+                        onSelectRoute = { route ->
+                            drawerScope.launch { drawerState.close() }
+                            if (route in topTabRoutes) navigateTop(route) else navController.navigate(route)
+                        },
+                        onToggleLanguage = {
+                            val nextLang = if (isArabic) AppLanguage.EN else AppLanguage.AR
+                            viewModel.setLanguage(nextLang)
+                        },
+                        onToggleDarkMode = {
+                            viewModel.setDarkMode(!bundle.localState.darkMode)
+                        },
+                        onCloseDrawer = {
+                            drawerScope.launch { drawerState.close() }
+                        }
+                    )
+                }
+            ) {
+                Scaffold(
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (showBottomBar) {
                     val navItems = listOf(
@@ -193,40 +241,43 @@ private fun KhutwatiRootApp(
                         Triple("settings", if (isArabic) "الإعدادات" else "Settings", Icons.Default.Settings),
                         Triple("more", if (isArabic) "المزيد" else "More", Icons.Default.GridView)
                     )
-                    NavigationBar(
-                        containerColor = EmeraldMidnight,
-                        tonalElevation = 10.dp
-                    ) {
-                        navItems.forEach { (route, label, icon) ->
-                            val selected = currentRoute == route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTop(route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = label,
-                                        modifier = Modifier.size(26.dp)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = GoldSpecular,
-                                    selectedTextColor = GoldSpecular,
-                                    indicatorColor = EmeraldSecondary,
-                                    unselectedIconColor = PremiumGoldLight.copy(alpha = 0.72f),
-                                    unselectedTextColor = PremiumGoldLight.copy(alpha = 0.72f)
-                                ),
-                                modifier = Modifier.testTag("nav_tab_$route")
-                            )
+                    Column {
+                        HorizontalDivider(color = PremiumGold.copy(alpha = 0.55f), thickness = 1.dp)
+                        NavigationBar(
+                            containerColor = EmeraldMidnight,
+                            tonalElevation = 10.dp
+                        ) {
+                            navItems.forEach { (route, label, icon) ->
+                                val selected = currentRoute == route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTop(route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = label,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = GoldSpecular,
+                                        selectedTextColor = GoldSpecular,
+                                        indicatorColor = EmeraldSecondary,
+                                        unselectedIconColor = PremiumGoldLight.copy(alpha = 0.72f),
+                                        unselectedTextColor = PremiumGoldLight.copy(alpha = 0.72f)
+                                    ),
+                                    modifier = Modifier.testTag("nav_tab_$route")
+                                )
+                            }
                         }
                     }
                 }
@@ -408,7 +459,8 @@ private fun KhutwatiRootApp(
                             strings = strings,
                             onNavigate = { route ->
                                 if (route in topTabRoutes) navigateTop(route) else navController.navigate(route)
-                            }
+                            },
+                            onGoHome = { navigateTop("home") }
                         )
                     }
 
@@ -621,6 +673,7 @@ private fun KhutwatiRootApp(
                             onOpenPrayerTimes = { navController.navigate("prayer_times") },
                             onOpenPrivacy = { navController.navigate("privacy") },
                             onOpenHelp = { navController.navigate("help") },
+                            onSaveNotificationSettings = { viewModel.saveNotificationSettings(it) },
                             onBack = null
                         )
                     }
@@ -633,6 +686,8 @@ private fun KhutwatiRootApp(
                         HelpSupportScreen(isArabic = isArabic, strings = strings, onBack = { navController.popBackStack() })
                     }
                 }
+            }
+        }
             }
         }
     }

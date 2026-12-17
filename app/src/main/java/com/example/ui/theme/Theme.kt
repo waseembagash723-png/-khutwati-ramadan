@@ -12,49 +12,49 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-// Luxury 3D Emerald & Gold default scheme (and ultra-deep Midnight Emerald in dark mode)
-private val EmeraldLuxuryScheme = lightColorScheme(
+// Luxury 3D Royal Sapphire & Glowing Gold Theme
+private val SapphireLuxuryScheme = lightColorScheme(
     primary = PremiumGold,
-    onPrimary = EmeraldMidnight,
-    primaryContainer = EmeraldSecondary,
+    onPrimary = SapphireAbyss,
+    primaryContainer = SapphireRoyal,
     onPrimaryContainer = PremiumGoldLight,
-    secondary = EmeraldSecondary,
+    secondary = SapphireRoyal,
     onSecondary = PureWhite,
     secondaryContainer = GoldParchmentTop,
     onSecondaryContainer = DarkText,
     tertiary = PremiumGoldLight,
-    onTertiary = EmeraldDeep,
+    onTertiary = SapphireDeep,
     tertiaryContainer = GoldParchmentBottom,
     onTertiaryContainer = DarkText,
-    background = EmeraldDeep,
+    background = SapphireDeep,
     onBackground = PureWhite,
-    surface = EmeraldCardGlow,
+    surface = SapphireDarkCard,
     onSurface = PureWhite,
-    surfaceVariant = Color(0xFF0E4431),
+    surfaceVariant = Color(0xFF102863),
     onSurfaceVariant = PremiumGoldLight,
-    outline = PremiumGold.copy(alpha = 0.55f),
+    outline = PremiumGold.copy(alpha = 0.62f),
     error = ErrorRed,
     onError = PureWhite
 )
 
-private val EmeraldDarkScheme = darkColorScheme(
+private val SapphireDarkScheme = darkColorScheme(
     primary = PremiumGold,
-    onPrimary = EmeraldMidnight,
-    primaryContainer = EmeraldSecondary,
+    onPrimary = SapphireAbyss,
+    primaryContainer = SapphireRoyal,
     onPrimaryContainer = PremiumGoldLight,
-    secondary = EmeraldSecondary,
+    secondary = SapphireRoyal,
     onSecondary = PureWhite,
     secondaryContainer = GoldParchmentTop,
     onSecondaryContainer = DarkText,
     tertiary = PremiumGoldLight,
-    onTertiary = EmeraldMidnight,
-    background = EmeraldMidnight,
+    onTertiary = SapphireAbyss,
+    background = SapphireAbyss,
     onBackground = WarmIvory,
-    surface = EmeraldDarkCard,
+    surface = SapphireDarkCard,
     onSurface = WarmIvory,
-    surfaceVariant = Color(0xFF0D3D2B),
+    surfaceVariant = Color(0xFF0E2356),
     onSurfaceVariant = PremiumGoldLight,
-    outline = PremiumGold.copy(alpha = 0.45f),
+    outline = PremiumGold.copy(alpha = 0.52f),
     error = ErrorRed,
     onError = PureWhite
 )
@@ -72,7 +72,7 @@ fun KhutwatiTheme(
     isArabic: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) EmeraldDarkScheme else EmeraldLuxuryScheme
+    val colorScheme = if (darkTheme) SapphireDarkScheme else SapphireLuxuryScheme
     val layoutDirection = if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {

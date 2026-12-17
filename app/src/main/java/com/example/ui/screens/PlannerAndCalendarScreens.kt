@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,9 +60,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.DailyScheduleItem
 import com.example.domain.model.DailyTask
@@ -497,6 +503,8 @@ fun MonthlyCalendarScreen(
         listOf("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri")
     }
 
+    var showGridView by remember { mutableStateOf(false) }
+
     EmeraldLuxuryBackdrop {
         Column(modifier = Modifier.fillMaxSize()) {
             LuxuryTopHeader(
@@ -507,130 +515,270 @@ fun MonthlyCalendarScreen(
 
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Month Gold Pill Header matching Screen 06
+                // Mosque Hero + Gold Month Header Plaque matching Screenshot 06
                 item {
-                    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    TactileFeedback.playTap(context, soundOn)
-                                    onUpdateOffsetAndLength((offset - 1).coerceIn(-2, 2), totalDays)
-                                },
-                                modifier = Modifier.minimumInteractiveComponentSize()
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                        Box(modifier = Modifier.fillMaxWidth().height(124.dp)) {
+                            Image(
+                                painter = painterResource(R.drawable.img_mosque_banner),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                                alpha = 0.55f
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(EmeraldMidnight.copy(alpha = 0.25f), EmeraldMidnight.copy(alpha = 0.72f))
+                                        )
+                                    )
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("‹", style = MaterialTheme.typography.headlineMedium, color = DarkText, fontWeight = FontWeight.ExtraBold)
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = if (isArabic) "رمضان $hijriYear هـ" else "Ramadan $hijriYear AH",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = DarkText,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf(29, 30).forEach { len ->
-                                        Surface(
-                                            onClick = {
-                                                TactileFeedback.playTap(context, soundOn)
-                                                onUpdateOffsetAndLength(offset, len)
-                                            },
-                                            shape = RoundedCornerShape(50),
-                                            color = if (totalDays == len) EmeraldDeep else PureWhite.copy(alpha = 0.55f),
-                                            modifier = Modifier.minimumInteractiveComponentSize()
-                                        ) {
-                                            Text(
-                                                text = "$len ${if (isArabic) "يوم" else "d"}",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (totalDays == len) GoldSpecular else DarkText,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
+                                IconButton(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        onUpdateOffsetAndLength((offset - 1).coerceIn(-2, 2), totalDays)
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text("‹", style = MaterialTheme.typography.headlineLarge, color = GoldSpecular, fontWeight = FontWeight.ExtraBold)
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color.Transparent,
+                                    border = BorderStroke(1.5.dp, GoldSpecular),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(Brush.verticalGradient(listOf(GoldSpecular, PremiumGold)))
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isArabic) "رمضان $hijriYear هـ" else "Ramadan $hijriYear AH",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = EmeraldMidnight,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf(29, 30).forEach { len ->
+                                                Surface(
+                                                    onClick = {
+                                                        TactileFeedback.playTap(context, soundOn)
+                                                        onUpdateOffsetAndLength(offset, len)
+                                                    },
+                                                    shape = RoundedCornerShape(50),
+                                                    color = if (totalDays == len) EmeraldMidnight else PureWhite.copy(alpha = 0.55f),
+                                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                                ) {
+                                                    Text(
+                                                        text = "$len ${if (isArabic) "يوم" else "d"}",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = if (totalDays == len) GoldSpecular else DarkText,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            IconButton(
-                                onClick = {
-                                    TactileFeedback.playTap(context, soundOn)
-                                    onUpdateOffsetAndLength((offset + 1).coerceIn(-2, 2), totalDays)
-                                },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
-                                Text("›", style = MaterialTheme.typography.headlineMedium, color = DarkText, fontWeight = FontWeight.ExtraBold)
+                                IconButton(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        onUpdateOffsetAndLength((offset + 1).coerceIn(-2, 2), totalDays)
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text("›", style = MaterialTheme.typography.headlineLarge, color = GoldSpecular, fontWeight = FontWeight.ExtraBold)
+                                }
                             }
                         }
                     }
                 }
 
-                // 7-Column Ramadan Calendar Grid matching Screen 06
-                item {
-                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                weekHeaders.forEach { hdr ->
+                // Imsakiya Timetable Table matching Screenshot 06 OR 30-Day Grid
+                if (!showGridView) {
+                    item {
+                        ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                // Table Header
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(EmeraldDeep)
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
                                     Text(
-                                        text = hdr,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = if (isArabic) "اليوم" else "Day",
                                         color = GoldSpecular,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                    Text(
+                                        text = if (isArabic) "التاريخ" else "Date",
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.weight(1.1f),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                    Text(
+                                        text = if (isArabic) "السحور" else "Suhoor",
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                    Text(
+                                        text = if (isArabic) "الإفطار" else "Iftar",
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.weight(1f),
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                     )
                                 }
-                            }
 
-                            val rows = (1..totalDays).chunked(7)
-                            rows.forEach { week ->
+                                (1..totalDays).forEach { d ->
+                                    val rowCal = remember(startCal, d) {
+                                        HijriCalendarService.ramadanDayGregorianDate(startCal, d)
+                                    }
+                                    val rowPrayers = remember(bundle.localState.prayerSettings, rowCal) {
+                                        PrayerTimeCalculator.calculate(bundle.localState.prayerSettings, rowCal)
+                                    }
+                                    val dowIdx = (rowCal.get(Calendar.DAY_OF_WEEK) % 7)
+                                    val dowName = weekHeaders[dowIdx]
+                                    val rowSuhoor = PrayerTimeCalculator.formatMinutes((rowPrayers.fajrMinutes - 10).coerceAtLeast(10), isArabic)
+                                    val rowIftar = PrayerTimeCalculator.formatMinutes(rowPrayers.maghribMinutes, isArabic)
+                                    val isSelected = d == inspectedDay
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(if (isSelected) PremiumGold.copy(alpha = 0.55f) else Color.Transparent)
+                                            .clickable {
+                                                TactileFeedback.playTap(context, soundOn)
+                                                inspectedDay = d
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = dowName,
+                                            color = DarkText,
+                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                        Text(
+                                            text = if (isArabic) "$d رمضان" else "Ram $d",
+                                            color = DarkText,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1.1f),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                        Text(
+                                            text = rowSuhoor,
+                                            color = EmeraldDeep,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                        Text(
+                                            text = rowIftar,
+                                            color = EmeraldDeep,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    for (idx in 0 until 7) {
-                                        val d = week.getOrNull(idx)
-                                        if (d == null) {
-                                            Spacer(Modifier.weight(1f))
-                                        } else {
-                                            val isSelected = d == inspectedDay
-                                            val isToday = d == bundle.countdown.ramadanDay
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .minimumInteractiveComponentSize()
-                                                    .height(44.dp)
-                                                    .clip(RoundedCornerShape(10.dp))
-                                                    .background(
-                                                        when {
-                                                            isSelected -> PremiumGold
-                                                            isToday -> EmeraldSecondary
-                                                            else -> EmeraldMidnight.copy(alpha = 0.5f)
-                                                        }
+                                    weekHeaders.forEach { hdr ->
+                                        Text(
+                                            text = hdr,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = GoldSpecular,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.weight(1f),
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                    }
+                                }
+
+                                val rows = (1..totalDays).chunked(7)
+                                rows.forEach { week ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        for (idx in 0 until 7) {
+                                            val d = week.getOrNull(idx)
+                                            if (d == null) {
+                                                Spacer(Modifier.weight(1f))
+                                            } else {
+                                                val isSelected = d == inspectedDay
+                                                val isToday = d == bundle.countdown.ramadanDay
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .minimumInteractiveComponentSize()
+                                                        .height(44.dp)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(
+                                                            when {
+                                                                isSelected -> PremiumGold
+                                                                isToday -> EmeraldSecondary
+                                                                else -> EmeraldMidnight.copy(alpha = 0.5f)
+                                                            }
+                                                        )
+                                                        .clickable {
+                                                            TactileFeedback.playTap(context, soundOn)
+                                                            inspectedDay = d
+                                                        },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "$d",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = if (isSelected) EmeraldMidnight else PureWhite
                                                     )
-                                                    .clickable {
-                                                        TactileFeedback.playTap(context, soundOn)
-                                                        inspectedDay = d
-                                                    },
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = "$d",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = if (isSelected) EmeraldMidnight else PureWhite
-                                                )
+                                                }
                                             }
                                         }
                                     }
@@ -638,6 +786,20 @@ fun MonthlyCalendarScreen(
                             }
                         }
                     }
+                }
+
+                item {
+                    ThreeDGoldPillButton(
+                        text = if (showGridView) {
+                            if (isArabic) "عرض جدول الإمساكية" else "Show Imsakiya Table"
+                        } else {
+                            if (isArabic) "عرض شبكة الأيام الـ $totalDays" else "Show $totalDays-Day Calendar Grid"
+                        },
+                        icon = Icons.Default.CalendarMonth,
+                        onClick = { showGridView = !showGridView },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 52.dp
+                    )
                 }
 
                 // Today's Imsakiya Parchment Card matching Screen 06 ("مواقيت اليوم: السحور / الإفطار")
@@ -781,7 +943,7 @@ fun TaskManagerScreen(
                             val timeStr = PrayerTimeCalculator.formatMinutes(task.timeMinutes.toInt(), isArabic)
                             Text("${task.category} • ${if (isArabic) "يوم" else "Day"} ${task.ramadanDay} • $timeStr", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        QuickStatusChip(task.priority.uppercase(), if (task.priority == "high") ErrorRed else EmeraldSecondary)
+                        QuickStatusChip(task.priority.uppercase(), if (task.priority == "high") ErrorRed else PremiumGoldLight)
                         IconButton(onClick = { onDeleteTask(task.id) }) {
                             Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
                         }

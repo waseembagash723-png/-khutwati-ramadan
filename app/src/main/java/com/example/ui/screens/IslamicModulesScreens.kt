@@ -45,18 +45,27 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -259,32 +268,34 @@ fun PrayerTimesScreen(
                     }
                 }
 
-                // Emerald & Gold 6 Prayer Timetable Rows matching Screen 02
+                // Sapphire & Glowing Gold 6 Prayer Timetable Rows matching Screenshot 02
                 item {
-                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             prayerRows.forEach { (name, mins, icon) ->
                                 val isNext = name == (if (isArabic) cd.nextPrayerNameAr else cd.nextPrayerNameEn)
-                                val isMaghrib = name == strings.maghrib
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = when {
-                                        isNext -> PremiumGold
-                                        isMaghrib -> EmeraldSecondary
-                                        else -> EmeraldMidnight.copy(alpha = 0.52f)
-                                    },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color.Transparent,
                                     border = BorderStroke(
-                                        1.dp,
-                                        if (isNext) GoldSpecular else PremiumGold.copy(alpha = 0.25f)
-                                    )
+                                        1.3.dp,
+                                        if (isNext) GoldSpecular else PremiumGold.copy(alpha = 0.35f)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(
+                                            if (isNext) Brush.horizontalGradient(listOf(GoldSpecular, PremiumGold, GoldSpecular))
+                                            else Brush.horizontalGradient(listOf(EmeraldDeep, EmeraldSecondary.copy(alpha = 0.85f), EmeraldDeep))
+                                        )
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            .padding(horizontal = 16.dp, vertical = 13.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
@@ -299,7 +310,7 @@ fun PrayerTimesScreen(
                                             Text(
                                                 text = name,
                                                 style = MaterialTheme.typography.titleLarge,
-                                                fontWeight = FontWeight.Bold,
+                                                fontWeight = FontWeight.ExtraBold,
                                                 color = if (isNext) EmeraldMidnight else PureWhite
                                             )
                                         }
@@ -316,35 +327,48 @@ fun PrayerTimesScreen(
                     }
                 }
 
-                // 3D Gold Countdown Box matching Screen 02 ("13:16 متبقي على الظهر")
+                // Radiant 3D Metallic Gold Countdown Box matching Screenshot 02 ("متبقي على...")
                 item {
-                    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.8.dp, GoldSpecular),
+                        shadowElevation = 10.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                Brush.verticalGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark))
+                            )
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                                .padding(horizontal = 20.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = cd.nextPrayerCountdown,
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    color = DarkText,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Text(
                                     text = if (isArabic) "متبقي على صلاة ${cd.nextPrayerNameAr}" else "Remaining until ${cd.nextPrayerNameEn}",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = EmeraldDeep,
-                                    fontWeight = FontWeight.Bold
+                                    color = EmeraldMidnight,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = cd.nextPrayerCountdown,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = EmeraldMidnight,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             }
                             Box(
                                 modifier = Modifier
                                     .size(50.dp)
                                     .clip(CircleShape)
-                                    .background(EmeraldDeep),
+                                    .background(EmeraldMidnight)
+                                    .border(1.5.dp, GoldSpecular, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Default.Schedule, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(28.dp))
@@ -586,7 +610,7 @@ private fun OffsetStepperRow(label: String, value: Int, onDelta: (Int) -> Unit) 
 }
 
 // =========================================================================
-// SCREEN 03 — القرآن الكريم (Index: السور / الأجزاء / الأحزاب + Full 604-Page Reader)
+// SCREEN 03 — القرآن الكريم (3D Rehal Hero + Action Pills + Index + 604-Page Reader)
 // =========================================================================
 @Composable
 fun QuranHubScreen(
@@ -600,6 +624,7 @@ fun QuranHubScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val isArabic = bundle.localState.language == AppLanguage.AR
     val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
     val quran = bundle.localState.quranProgress
@@ -610,8 +635,13 @@ fun QuranHubScreen(
     val remaining = (targetPages - quran.totalPagesRead.toInt()).coerceAtLeast(0)
     val dailyTarget = ceil(targetPages / 30.0).toInt()
 
-    // 0 = Surahs (matching Screen 03!), 1 = Juz, 2 = Hizb (60), 3 = Bookmarks, 4 = Active 604-Page Reader
-    var activeTab by remember { mutableIntStateOf(0) }
+    // -1 = Luxury 3D Hub (Screenshot 03), 0 = Surahs, 1 = Juz, 2 = Hizb, 3 = Saved, 4 = 604-Page Mushaf Reader, 5 = Search
+    var activeTab by remember { mutableIntStateOf(-1) }
+    var searchQuery by remember { mutableStateOf("") }
+    var isAudioPlaying by remember { mutableStateOf(false) }
+    var audioSurahIndex by remember(currentSurah.number) {
+        mutableIntStateOf((currentSurah.number - 1).coerceIn(0, QuranCatalog.allSurahs.lastIndex))
+    }
     var showBookmarkDialog by remember { mutableStateOf(false) }
 
     EmeraldLuxuryBackdrop {
@@ -619,10 +649,10 @@ fun QuranHubScreen(
             LuxuryTopHeader(
                 title = strings.quranCardTitle,
                 subtitle = "${if (isArabic) currentSurah.nameAr else currentSurah.nameEn} • ${if (isArabic) "صفحة" else "Page"} $currentPage/604",
-                onBack = if (activeTab == 4) {
+                onBack = if (activeTab != -1) {
                     {
                         TactileFeedback.playTap(context, soundOn)
-                        activeTab = 0
+                        activeTab = -1
                     }
                 } else onBack,
                 trailingAction = {
@@ -644,9 +674,9 @@ fun QuranHubScreen(
                 ) {
                     item {
                         ThreeDGoldPillButton(
-                            text = if (isArabic) "العودة إلى فهرس السور والأجزاء والأحزاب" else "Back to Surahs, Juz & Hizb Index",
+                            text = if (isArabic) "العودة إلى فهرس القرآن الكريم" else "Back to Holy Quran Hub",
                             icon = Icons.Default.MenuBook,
-                            onClick = { activeTab = 0 },
+                            onClick = { activeTab = -1 },
                             modifier = Modifier.fillMaxWidth(),
                             height = 50.dp
                         )
@@ -711,76 +741,228 @@ fun QuranHubScreen(
                         )
                     }
                 }
-            } else {
-                // Index Mode matching Screen 03 (Ornate Rehal Hero, Segmented Gold Tabs, Numbered Surah/Juz/Hizb List, Continue Reading Button)
-                Column(modifier = Modifier.fillMaxSize()) {
-                    // Ornate Rehal Header Banner
-                    ThreeDEmeraldCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        cornerRadius = 22.dp
-                    ) {
-                        Box(modifier = Modifier.fillMaxWidth().height(104.dp)) {
-                            Image(
-                                painter = painterResource(R.drawable.img_quran_rehal),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                                alpha = 0.45f
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(
-                                        text = if (isArabic) "تقدّم الختمة: $pct%" else "Khatma Progress: $pct%",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = GoldSpecular,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                    Text(
-                                        text = if (isArabic) "وصلت إلى ${currentSurah.nameAr} • ص $currentPage" else "At ${currentSurah.nameEn} • Page $currentPage",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = PureWhite,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                Surface(shape = CircleShape, color = EmeraldDeep, border = BorderStroke(1.5.dp, GoldSpecular)) {
-                                    Text(
-                                        text = "$currentPage",
-                                        color = GoldSpecular,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                                    )
+            } else if (activeTab == -1) {
+                // Screen 03 Luxury Hub matching Screenshots 1 & 2
+                val activeAudioSurah = QuranCatalog.allSurahs.getOrElse(audioSurahIndex) { currentSurah }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Royal Arched Rehal Quran Hero
+                    item {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
+                            Box(modifier = Modifier.fillMaxWidth().height(210.dp)) {
+                                Image(
+                                    painter = painterResource(R.drawable.img_quran_rehal),
+                                    contentDescription = strings.quranCardTitle,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    EmeraldMidnight.copy(alpha = 0.25f),
+                                                    Color.Transparent,
+                                                    EmeraldMidnight.copy(alpha = 0.78f)
+                                                )
+                                            )
+                                        )
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = if (isArabic) "ختمة رمضان: $pct%" else "Khatma Progress: $pct%",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = GoldSpecular,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            text = if (isArabic) "${currentSurah.nameAr} • صفحة $currentPage من 604"
+                                            else "${currentSurah.nameEn} • Page $currentPage / 604",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = PureWhite,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = EmeraldMidnight.copy(alpha = 0.9f),
+                                        border = BorderStroke(1.5.dp, GoldSpecular)
+                                    ) {
+                                        Text(
+                                            text = "$currentPage",
+                                            color = GoldSpecular,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // Segmented Tabs matching Screen 03 ("السور", "الأجزاء", "الأحزاب", "المفضلة")
+                    // Featured 3D Gold Pill: قراءة القرآن (opens full 604-page Mushaf!)
+                    item {
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "قراءة القرآن (المصحف الكامل)" else "Read Holy Quran (604 Pages)",
+                            icon = Icons.Default.MenuBook,
+                            onClick = { activeTab = 4 },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("continue_quran_button"),
+                            height = 58.dp
+                        )
+                    }
+
+                    // Glossy Sapphire Action Pills matching Screenshot 03 ("الاستماع", "أجزاء القرآن والسور", "بحث في القرآن", "المفضلة")
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            QuranHubPillRow(
+                                title = if (isArabic) "الاستماع والتلاوة (${activeAudioSurah.nameAr})" else "Listen & Audio Bar (${activeAudioSurah.nameEn})",
+                                icon = Icons.Default.Headset,
+                                onClick = {
+                                    isAudioPlaying = !isAudioPlaying
+                                    TactileFeedback.playMilestoneChime(context, soundOn)
+                                }
+                            )
+                            QuranHubPillRow(
+                                title = if (isArabic) "فهرس السور والأجزاء والأحزاب" else "Surahs, Juz & Hizb Index",
+                                icon = Icons.Default.FormatListBulleted,
+                                onClick = { activeTab = 0 }
+                            )
+                            QuranHubPillRow(
+                                title = if (isArabic) "بحث في القرآن الكريم" else "Search Surahs & Pages",
+                                icon = Icons.Default.Search,
+                                onClick = { activeTab = 5 }
+                            )
+                            QuranHubPillRow(
+                                title = if (isArabic) "المفضلة والعلامات (${bundle.bookmarks.size})" else "Saved Bookmarks (${bundle.bookmarks.size})",
+                                icon = Icons.Default.Star,
+                                onClick = { activeTab = 3 }
+                            )
+                        }
+                    }
+
+                    // Interactive Bottom 3D Audio Player Bar (|< ▶ >|) matching Screenshot 03!
+                    item {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = if (isAudioPlaying) {
+                                        if (isArabic) "جاري تحديد ورد: سورة ${activeAudioSurah.nameAr} (ص ${activeAudioSurah.startPage})"
+                                        else "Active Surah: ${activeAudioSurah.nameEn} (Page ${activeAudioSurah.startPage})"
+                                    } else {
+                                        if (isArabic) "المشغل السريع: سورة ${activeAudioSurah.nameAr}"
+                                        else "Quick Surah Stepper: ${activeAudioSurah.nameEn}"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = GoldSpecular,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            TactileFeedback.playTap(context, soundOn)
+                                            val prevIdx = if (audioSurahIndex > 0) audioSurahIndex - 1 else QuranCatalog.allSurahs.lastIndex
+                                            audioSurahIndex = prevIdx
+                                            onJumpToPage(QuranCatalog.allSurahs[prevIdx].startPage)
+                                        },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Icon(Icons.Default.SkipPrevious, contentDescription = "Previous Surah", tint = PureWhite, modifier = Modifier.size(34.dp))
+                                    }
+
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            TactileFeedback.playMilestoneChime(context, soundOn)
+                                            isAudioPlaying = !isAudioPlaying
+                                            if (isAudioPlaying) {
+                                                onJumpToPage(activeAudioSurah.startPage)
+                                            }
+                                        },
+                                        shape = CircleShape,
+                                        color = Color.Transparent,
+                                        border = BorderStroke(1.8.dp, GoldSpecular),
+                                        shadowElevation = 8.dp,
+                                        modifier = Modifier
+                                            .size(58.dp)
+                                            .clip(CircleShape)
+                                            .background(Brush.verticalGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)))
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = if (isAudioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                                contentDescription = if (isAudioPlaying) "Pause" else "Play",
+                                                tint = EmeraldMidnight,
+                                                modifier = Modifier.size(34.dp)
+                                            )
+                                        }
+                                    }
+
+                                    IconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            TactileFeedback.playTap(context, soundOn)
+                                            val nextIdx = (audioSurahIndex + 1) % QuranCatalog.allSurahs.size
+                                            audioSurahIndex = nextIdx
+                                            onJumpToPage(QuranCatalog.allSurahs[nextIdx].startPage)
+                                        },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Icon(Icons.Default.SkipNext, contentDescription = "Next Surah", tint = PureWhite, modifier = Modifier.size(34.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Index Mode ("السور", "الأجزاء", "الأحزاب", "المفضلة", "البحث")
+                Column(modifier = Modifier.fillMaxSize()) {
                     val tabItems = listOf(
                         if (isArabic) "السور" else "Surahs",
                         if (isArabic) "الأجزاء" else "Juz",
                         if (isArabic) "الأحزاب" else "Hizb",
-                        if (isArabic) "المفضلة" else "Saved"
+                        if (isArabic) "المفضلة" else "Saved",
+                        if (isArabic) "بحث" else "Search"
                     )
+                    val tabIndices = listOf(0, 1, 2, 3, 5)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        tabItems.forEachIndexed { idx, label ->
-                            val selected = activeTab == idx
+                        tabItems.forEachIndexed { i, label ->
+                            val targetTab = tabIndices[i]
+                            val selected = activeTab == targetTab
                             Surface(
                                 onClick = {
                                     TactileFeedback.playTap(context, soundOn)
-                                    activeTab = idx
+                                    activeTab = targetTab
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -802,14 +984,41 @@ fun QuranHubScreen(
                         }
                     }
 
+                    if (activeTab == 5) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = {
+                                Text(
+                                    if (isArabic) "ابحث باسم السورة أو رقمها..." else "Search Surah name or number...",
+                                    color = PremiumGoldLight
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = GoldSpecular) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
+
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         when (activeTab) {
-                            0 -> {
-                                items(QuranCatalog.allSurahs, key = { it.number }) { surah ->
+                            0, 5 -> {
+                                val list = if (activeTab == 5 && searchQuery.isNotBlank()) {
+                                    val q = searchQuery.trim()
+                                    QuranCatalog.allSurahs.filter {
+                                        it.nameAr.contains(q) || it.nameEn.contains(q, ignoreCase = true) || "${it.number}" == q
+                                    }
+                                } else {
+                                    QuranCatalog.allSurahs
+                                }
+                                items(list, key = { it.number }) { surah ->
                                     ThreeDEmeraldCard(
                                         onClick = {
                                             onJumpToPage(surah.startPage)
@@ -829,13 +1038,13 @@ fun QuranHubScreen(
                                                     modifier = Modifier
                                                         .size(38.dp)
                                                         .clip(CircleShape)
-                                                        .background(SuccessGreen)
+                                                        .background(PremiumGold)
                                                         .border(1.2.dp, GoldSpecular, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
                                                         text = "${surah.number}",
-                                                        color = PureWhite,
+                                                        color = EmeraldMidnight,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontSize = 13.sp
                                                     )
@@ -886,11 +1095,11 @@ fun QuranHubScreen(
                                                     modifier = Modifier
                                                         .size(36.dp)
                                                         .clip(CircleShape)
-                                                        .background(SuccessGreen)
+                                                        .background(PremiumGold)
                                                         .border(1.dp, GoldSpecular, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Text("$juz", color = PureWhite, fontWeight = FontWeight.Bold)
+                                                    Text("$juz", color = EmeraldMidnight, fontWeight = FontWeight.ExtraBold)
                                                 }
                                                 Spacer(Modifier.width(12.dp))
                                                 Text(
@@ -991,15 +1200,12 @@ fun QuranHubScreen(
                         }
                     }
 
-                    // Bottom 3D Gold Button matching Screen 03 ("متابعة القراءة")
                     Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         ThreeDGoldPillButton(
-                            text = if (isArabic) "متابعة القراءة (ص $currentPage)" else "Continue Reading (Page $currentPage)",
+                            text = if (isArabic) "قراءة المصحف (ص $currentPage)" else "Read Mushaf (Page $currentPage)",
                             icon = Icons.Default.MenuBook,
                             onClick = { activeTab = 4 },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("continue_quran_button")
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -1030,6 +1236,41 @@ fun QuranHubScreen(
                 TextButton(onClick = { showBookmarkDialog = false }) { Text(strings.cancel) }
             }
         )
+    }
+}
+
+@Composable
+private fun QuranHubPillRow(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    ThreeDEmeraldCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 24.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Icon(icon, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PureWhite,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
+        }
     }
 }
 
@@ -1098,20 +1339,32 @@ fun AdhkarAndTasbeehScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Hero Lantern Banner matching Screen 04
+                // Praying Hands & Lantern Twilight Hero matching Screenshot 04
                 item {
-                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
-                        Box(modifier = Modifier.fillMaxWidth().height(110.dp)) {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                        Box(modifier = Modifier.fillMaxWidth().height(152.dp)) {
                             Image(
                                 painter = painterResource(R.drawable.img_ramadan_lantern),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                                alpha = 0.42f
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                EmeraldMidnight.copy(alpha = 0.25f),
+                                                EmeraldMidnight.copy(alpha = 0.80f)
+                                            )
+                                        )
+                                    )
                             )
                             Row(
                                 modifier = Modifier
-                                    .fillMaxSize()
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1124,7 +1377,7 @@ fun AdhkarAndTasbeehScreen(
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                     Text(
-                                        text = if (isArabic) "أذكار الصباح والمساء والصلاة على النبي ﷺ" else "Morning, Evening & Salawat ﷺ",
+                                        text = if (isArabic) "حصن المسلم اليومي والصلاة على النبي ﷺ" else "Morning, Evening & Salawat ﷺ",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = PureWhite
                                     )
@@ -1151,29 +1404,86 @@ fun AdhkarAndTasbeehScreen(
                     }
                 }
 
-                // Category Chips matching Screen 04 ("أذكار الصباح" / "أذكار المساء" + Salawat)
+                // Pearl-Cream Stacked Category Pills matching Screenshot 04!
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(categories) { (key, label) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        categories.forEach { (key, label) ->
                             val selected = selectedCategory == key
-                            Surface(
-                                onClick = {
-                                    TactileFeedback.playTap(context, soundOn)
-                                    selectedCategory = key
-                                    currentIndex = 0
-                                },
-                                shape = RoundedCornerShape(50),
-                                color = if (selected) PremiumGold else EmeraldDeep,
-                                border = BorderStroke(1.2.dp, if (selected) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) EmeraldMidnight else PureWhite,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                )
+                            val catIcon = when (key) {
+                                "morning" -> Icons.Default.WbSunny
+                                "evening" -> Icons.Default.NightsStay
+                                "salawat" -> Icons.Default.Star
+                                "after_prayer" -> Icons.Default.Schedule
+                                "sleeping" -> Icons.Default.NightsStay
+                                else -> Icons.Default.VolunteerActivism
+                            }
+                            if (selected) {
+                                Surface(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                    },
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = Color.Transparent,
+                                    border = BorderStroke(1.6.dp, GoldSpecular),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(Brush.horizontalGradient(listOf(GoldSpecular, PremiumGold, GoldSpecular)))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(catIcon, contentDescription = null, tint = EmeraldMidnight, modifier = Modifier.size(24.dp))
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = EmeraldMidnight
+                                            )
+                                        }
+                                        Text(
+                                            text = "${filtered.size}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = EmeraldMidnight
+                                        )
+                                    }
+                                }
+                            } else {
+                                ThreeDParchmentCard(
+                                    onClick = {
+                                        selectedCategory = key
+                                        currentIndex = 0
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    cornerRadius = 24.dp
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(catIcon, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(22.dp))
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = DarkText
+                                            )
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(22.dp))
+                                    }
+                                }
                             }
                         }
                     }
@@ -1396,11 +1706,11 @@ fun ElectronicTasbeehScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 3D Interactive Rosary Beads Circle matching Screen 05!
+                // 3D Interactive Rosary Beads on Sapphire Dais with Golden Tassel matching Screenshot 05!
                 item {
                     Box(
                         modifier = Modifier
-                            .size(276.dp)
+                            .size(292.dp)
                             .graphicsLayer {
                                 scaleX = orbScale
                                 scaleY = orbScale
@@ -1423,33 +1733,61 @@ fun ElectronicTasbeehScreen(
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val cx = size.width / 2f
-                            val cy = size.height / 2f
-                            val ringR = size.minDimension * 0.39f
+                            val cy = size.height * 0.45f
+                            val ringR = size.minDimension * 0.36f
+
+                            // Soft 3D dais glow beneath rosary
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(PremiumGold.copy(alpha = 0.25f), EmeraldSecondary.copy(alpha = 0.15f), Color.Transparent),
+                                    center = Offset(cx, cy),
+                                    radius = ringR * 1.32f
+                                ),
+                                radius = ringR * 1.32f,
+                                center = Offset(cx, cy)
+                            )
 
                             // Golden cord ring under beads
                             drawCircle(
-                                color = PremiumGoldDark.copy(alpha = 0.7f),
+                                color = PremiumGoldDark.copy(alpha = 0.75f),
                                 radius = ringR,
                                 center = Offset(cx, cy),
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.5f)
                             )
 
-                            // Inner 3D dark emerald jewel orb
+                            // Inner 3D dark sapphire jewel orb
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(EmeraldSecondary, EmeraldDeep, EmeraldMidnight),
                                     center = Offset(cx, cy),
-                                    radius = ringR * 0.80f
+                                    radius = ringR * 0.78f
                                 ),
-                                radius = ringR * 0.76f,
+                                radius = ringR * 0.72f,
                                 center = Offset(cx, cy)
                             )
                             drawCircle(
                                 brush = Brush.linearGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)),
-                                radius = ringR * 0.76f,
+                                radius = ringR * 0.72f,
                                 center = Offset(cx, cy),
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.5f)
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
                             )
+
+                            // Hanging 3D Golden Tassel at the bottom of the rosary
+                            val tTop = cy + ringR + 12f
+                            drawCircle(
+                                brush = Brush.radialGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)),
+                                radius = 11f,
+                                center = Offset(cx, tTop)
+                            )
+                            for (strand in -3..3) {
+                                drawLine(
+                                    brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)),
+                                    start = Offset(cx + strand * 1.8f, tTop + 6f),
+                                    end = Offset(cx + strand * 5.2f, tTop + 44f),
+                                    strokeWidth = 3.2f,
+                                    cap = StrokeCap.Round
+                                )
+                            }
 
                             // 33 3D Golden Beads around the circle
                             for (i in 0 until beadCount) {
@@ -1463,7 +1801,7 @@ fun ElectronicTasbeehScreen(
                                 if (isActive) {
                                     drawCircle(
                                         brush = Brush.radialGradient(
-                                            colors = listOf(GoldSpecular.copy(alpha = 0.75f), Color.Transparent),
+                                            colors = listOf(GoldSpecular.copy(alpha = 0.8f), Color.Transparent),
                                             center = Offset(bx, by),
                                             radius = 28f
                                         ),
@@ -1472,13 +1810,12 @@ fun ElectronicTasbeehScreen(
                                     )
                                 }
 
-                                // 3D bead sphere shading
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = when {
                                             isActive -> listOf(PureWhite, GoldSpecular, PremiumGold)
                                             isPassed -> listOf(GoldSpecular, PremiumGold, PremiumGoldDark)
-                                            else -> listOf(PremiumGoldLight.copy(alpha = 0.6f), PremiumGoldDark, GoldBevelShadow)
+                                            else -> listOf(PremiumGoldLight.copy(alpha = 0.65f), PremiumGoldDark, GoldBevelShadow)
                                         },
                                         center = Offset(bx - r * 0.3f, by - r * 0.3f),
                                         radius = r * 1.4f
@@ -1489,7 +1826,10 @@ fun ElectronicTasbeehScreen(
                             }
                         }
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(bottom = 26.dp)
+                        ) {
                             Text(
                                 text = "$count",
                                 fontSize = 54.sp,
@@ -1506,18 +1846,68 @@ fun ElectronicTasbeehScreen(
                     }
                 }
 
-                // 3D Gold Reset Button matching Screen 05 ("إعادة تعيين")
+                // Glowing (-), إعادة تعيين / تصفير, (+) Controls matching Screenshot 05!
                 item {
-                    ThreeDGoldPillButton(
-                        text = if (isArabic) "إعادة تعيين" else "Reset Counter",
-                        icon = Icons.Default.Refresh,
-                        onClick = {
-                            TactileFeedback.playTap(context, soundOn)
-                            onResetTasbeeh()
-                        },
-                        modifier = Modifier.fillMaxWidth(0.75f),
-                        height = 52.dp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                TactileFeedback.playTap(context, soundOn)
+                                onResetTasbeeh()
+                            },
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.6.dp, GoldSpecular),
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)))
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Remove, contentDescription = "Reset Step", tint = EmeraldMidnight, modifier = Modifier.size(30.dp))
+                            }
+                        }
+
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "إعادة تعيين" else "Reset",
+                            icon = Icons.Default.Refresh,
+                            onClick = {
+                                TactileFeedback.playTap(context, soundOn)
+                                onResetTasbeeh()
+                            },
+                            modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
+                            height = 54.dp
+                        )
+
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if ((count + 1) % tasbeehTarget == 0) {
+                                    TactileFeedback.playMilestoneChime(context, soundOn)
+                                } else {
+                                    TactileFeedback.playBeadClick(context, soundOn)
+                                }
+                                onIncrementTasbeeh()
+                            },
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.6.dp, GoldSpecular),
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)))
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Add, contentDescription = "Increment", tint = EmeraldMidnight, modifier = Modifier.size(30.dp))
+                            }
+                        }
+                    }
                 }
 
                 // Suggested Adhkar Selector matching Screen 05 ("أذكار مقترحة: < سبحان الله >")

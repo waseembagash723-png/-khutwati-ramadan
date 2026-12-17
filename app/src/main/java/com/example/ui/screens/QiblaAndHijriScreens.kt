@@ -274,13 +274,13 @@ fun QiblaCompassScreen(
                                 style = Stroke(width = 18f)
                             )
 
-                            // Dial inner face (Deep Night Emerald sky + Kaaba ground)
+                            // Dial inner face (Deep Royal Sapphire sky + Kaaba horizon)
                             drawCircle(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
-                                        Color(0xFF0A4A3A),
-                                        Color(0xFF1A6B54),
-                                        Color(0xFF052419)
+                                        Color(0xFF09215E),
+                                        Color(0xFF1F54B2),
+                                        Color(0xFF051336)
                                     )
                                 ),
                                 radius = radius - 10f,
@@ -430,30 +430,15 @@ fun QiblaCompassScreen(
                     }
                 }
 
-                // Location Pill matching Screen 07 bottom
+                // Location Pill matching Screenshot 07 bottom
                 item {
                     val cityLabel = if (isArabic) bundle.localState.profile.city else ps.cityName
-                    ThreeDEmeraldCard(
+                    ThreeDGoldPillButton(
+                        text = if (isArabic) "تحديد الموقع: $cityLabel" else "Location: $cityLabel",
+                        icon = Icons.Default.LocationOn,
                         onClick = onOpenCitySelector,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = if (isArabic) "موقعك: $cityLabel" else "Your Location: $cityLabel",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = PureWhite,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    )
                 }
 
                 // Manual interactive rotation slider if sensor is absent or for quick calibration test
@@ -676,7 +661,7 @@ fun HijriMoonScreen(
                                 ) {
                                     Canvas(modifier = Modifier.size(34.dp)) {
                                         val r = size.minDimension / 2f
-                                        drawCircle(color = Color(0xFF1A2A24), radius = r)
+                                        drawCircle(color = Color(0xFF0D2052), radius = r)
                                         drawArc(
                                             brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGold)),
                                             startAngle = if (idx < 3) -90f else 90f,

@@ -332,17 +332,17 @@ fun WelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = if (isArabic) "خُطَّتي الرمضانية" else "KHUTWATI RAMADAN",
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp),
-                color = PremiumGold,
+                text = if (isArabic) "رمضان كريم" else "RAMADAN KAREEM",
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 38.sp),
+                color = GoldSpecular,
                 textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = if (isArabic) "KHUTWATI RAMADAN" else "خُطَّتي الرمضانية",
+                text = if (isArabic) "خُطَّتي الرمضانية • KHUTWATI RAMADAN" else "KHUTWATI RAMADAN • خُطَّتي الرمضانية",
                 style = MaterialTheme.typography.titleMedium,
                 color = PureWhite,
-                letterSpacing = 1.8.sp
+                letterSpacing = 1.4.sp
             )
             Spacer(Modifier.height(12.dp))
             Surface(
@@ -354,7 +354,7 @@ fun WelcomeScreen(
                     text = strings.appTagline,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
-                    color = PremiumGoldLight,
+                    color = GoldSpecular,
                     textAlign = TextAlign.Center
                 )
             }
@@ -362,7 +362,7 @@ fun WelcomeScreen(
             Text(
                 text = strings.welcomeDescription,
                 style = MaterialTheme.typography.bodyLarge,
-                color = PureWhite.copy(alpha = 0.9f),
+                color = PureWhite.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(22.dp))

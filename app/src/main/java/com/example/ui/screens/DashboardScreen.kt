@@ -7,7 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,15 +31,15 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Grain
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -75,6 +75,7 @@ import com.example.domain.services.TactileFeedback
 import com.example.localization.AppStrings
 import com.example.ui.DashboardUiBundle
 import com.example.ui.components.EmeraldLuxuryBackdrop
+import com.example.ui.components.LocalOpenDrawer
 import com.example.ui.components.MissedActivityBanner
 import com.example.ui.components.ScheduleTimelineCard
 import com.example.ui.components.SponsoredAdCard
@@ -83,16 +84,15 @@ import com.example.ui.components.ThreeDEmeraldCard
 import com.example.ui.components.ThreeDGoldPillButton
 import com.example.ui.components.ThreeDParchmentCard
 import com.example.ui.theme.DarkText
-import com.example.ui.theme.EmeraldDeep
-import com.example.ui.theme.EmeraldMidnight
-import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldDark
 import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.QuranMushafFontFamily
-import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.SapphireAbyss
+import com.example.ui.theme.SapphireDeep
+import com.example.ui.theme.SapphireRoyal
 
 private data class LuxuryHubGridItem(
     val title: String,
@@ -136,10 +136,10 @@ fun DashboardScreen(
     val gridItems = listOf(
         LuxuryHubGridItem(if (isArabic) "القرآن الكريم" else "Holy Quran", Icons.Default.MenuBook, "quran"),
         LuxuryHubGridItem(if (isArabic) "مواقيت الصلاة" else "Prayer Times", Icons.Default.Mosque, "prayer_times"),
-        LuxuryHubGridItem(if (isArabic) "السبحة" else "Tasbeeh", Icons.Default.Grain, "tasbeeh", isTasbeehBeads = true),
-        LuxuryHubGridItem(if (isArabic) "الأذكار والأدعية" else "Adhkar & Duas", Icons.Default.Spa, "adhkar"),
-        LuxuryHubGridItem(if (isArabic) "القبلة" else "Qibla", Icons.Default.Explore, "qibla"),
-        LuxuryHubGridItem(if (isArabic) "إمساكية رمضان" else "Imsakiya", Icons.Default.CalendarMonth, "calendar")
+        LuxuryHubGridItem(if (isArabic) "السبحة الإلكترونية" else "Electronic Tasbeeh", Icons.Default.Grain, "tasbeeh", isTasbeehBeads = true),
+        LuxuryHubGridItem(if (isArabic) "الأذكار والأدعية" else "Adhkar & Duas", Icons.Default.VolunteerActivism, "adhkar"),
+        LuxuryHubGridItem(if (isArabic) "إمساكية رمضان" else "Ramadan Imsakiya", Icons.Default.CalendarMonth, "calendar"),
+        LuxuryHubGridItem(if (isArabic) "اتجاه القبلة" else "Qibla Direction", Icons.Default.Explore, "qibla")
     )
 
     EmeraldLuxuryBackdrop {
@@ -148,7 +148,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero Banner matching Screen 01 (Mosque, Glowing Crescent, Settings & Bell buttons, "رمضان كريم")
+            // Celestial Sapphire Mosque & Crescent Hero matching Screenshot 01
             item {
                 Box(
                     modifier = Modifier
@@ -167,10 +167,10 @@ fun DashboardScreen(
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        EmeraldMidnight.copy(alpha = 0.52f),
-                                        EmeraldMidnight.copy(alpha = 0.25f),
-                                        EmeraldDeep.copy(alpha = 0.92f),
-                                        EmeraldDeep
+                                        SapphireAbyss.copy(alpha = 0.56f),
+                                        SapphireAbyss.copy(alpha = 0.22f),
+                                        SapphireDeep.copy(alpha = 0.90f),
+                                        SapphireDeep
                                     )
                                 )
                             )
@@ -184,17 +184,19 @@ fun DashboardScreen(
                         verticalArrangement = Arrangement.SpaceBetween,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Top Row: Settings Gear, City + Lang Pill, Notification Bell
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            val openDrawer = LocalOpenDrawer.current
                             ThreeDCircleIconBtn(
-                                icon = Icons.Default.Settings,
-                                contentDescription = strings.settingsTitle,
-                                onClick = { onNavigate("settings") },
-                                modifier = Modifier.testTag("dash_settings_btn")
+                                icon = Icons.Default.Menu,
+                                contentDescription = if (isArabic) "القائمة الجانبية" else "Side Menu",
+                                onClick = {
+                                    if (openDrawer != null) openDrawer() else onNavigate("more")
+                                },
+                                modifier = Modifier.testTag("dash_menu_btn")
                             )
 
                             Row(
@@ -207,7 +209,7 @@ fun DashboardScreen(
                                         onNavigate("prayer_times")
                                     },
                                     shape = RoundedCornerShape(50),
-                                    color = EmeraldMidnight.copy(alpha = 0.85f),
+                                    color = SapphireAbyss.copy(alpha = 0.85f),
                                     border = BorderStroke(1.2.dp, PremiumGold),
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
@@ -232,7 +234,7 @@ fun DashboardScreen(
                                         onToggleLanguage()
                                     },
                                     shape = RoundedCornerShape(50),
-                                    color = EmeraldMidnight.copy(alpha = 0.85f),
+                                    color = SapphireAbyss.copy(alpha = 0.85f),
                                     border = BorderStroke(1.2.dp, PremiumGold),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
@@ -247,7 +249,7 @@ fun DashboardScreen(
                                         Text(
                                             text = if (isArabic) "EN" else "عربي",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = PremiumGoldLight,
+                                            color = GoldSpecular,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -266,7 +268,6 @@ fun DashboardScreen(
                             )
                         }
 
-                        // Center Greeting Calligraphy matching Screen 01
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.padding(bottom = 6.dp)
@@ -281,8 +282,8 @@ fun DashboardScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = if (isArabic) "كل عام وأنتم بخير • أهلاً ${bundle.localState.profile.displayName}"
-                                else "Blessed Month • Welcome ${bundle.localState.profile.displayName}",
+                                text = if (isArabic) "تقبل الله منا ومنكم • أهلاً ${bundle.localState.profile.displayName}"
+                                else "TaqabbalAllahu Minna • Welcome ${bundle.localState.profile.displayName}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = PureWhite,
                                 fontWeight = FontWeight.SemiBold,
@@ -293,7 +294,7 @@ fun DashboardScreen(
                 }
             }
 
-            // Warm Parchment Gold Date Pill matching Screen 01 (tapping opens Hijri & Moon Phases Screen 08)
+            // Frosted Pearl-Cream Hijri Date Pill (tapping opens Hijri & Moon Phases Screen)
             item {
                 ThreeDParchmentCard(
                     onClick = { onNavigate("hijri_calendar") },
@@ -310,7 +311,7 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(Icons.Default.NightsStay, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(26.dp))
+                        Icon(Icons.Default.NightsStay, contentDescription = null, tint = SapphireDeep, modifier = Modifier.size(26.dp))
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)
@@ -324,21 +325,21 @@ fun DashboardScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isArabic) "الموافق $gregFormatted • اضغط لمراحل الهلال"
-                                else "$gregFormatted • Tap for Moon Phases",
+                                text = if (isArabic) "الموافق $gregFormatted • مراحل الهلال"
+                                else "$gregFormatted • Moon Phases",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = EmeraldDeep,
+                                color = SapphireRoyal,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(24.dp))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SapphireDeep, modifier = Modifier.size(24.dp))
                     }
                 }
             }
 
-            // 2 x 3 Large 3D Emerald & Gold Action Grid (Exact 6 tiles from Screen 01!)
+            // 2 x 3 Glossy 3D Sapphire & Gold Action Grid matching Screenshot 01
             item {
                 Column(
                     modifier = Modifier
@@ -364,7 +365,7 @@ fun DashboardScreen(
                 }
             }
 
-            // Live Next Prayer & Iftar 3D Countdown Strip
+            // Live Next Prayer & Iftar 3D Countdown Card
             item {
                 ThreeDEmeraldCard(
                     onClick = { onNavigate("prayer_times") },
@@ -398,7 +399,7 @@ fun DashboardScreen(
                         }
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = EmeraldMidnight,
+                            color = SapphireAbyss,
                             border = BorderStroke(1.2.dp, PremiumGold)
                         ) {
                             Row(
@@ -441,10 +442,10 @@ fun DashboardScreen(
                             Text(
                                 text = if (isArabic) "الصلاة على النبي ﷺ" else "Salawat Reminder ﷺ",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = EmeraldDeep,
+                                color = SapphireDeep,
                                 fontWeight = FontWeight.ExtraBold
                             )
-                            Surface(shape = RoundedCornerShape(50), color = EmeraldDeep) {
+                            Surface(shape = RoundedCornerShape(50), color = SapphireDeep) {
                                 Text(
                                     text = if (isArabic) "رصيدك: $totalTasbeeh" else "Total: $totalTasbeeh",
                                     style = MaterialTheme.typography.labelLarge,
@@ -477,7 +478,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Last 10 Nights / Eid Alert if active
             if (cd.hijriDate.isLastTenNights) {
                 item {
                     ThreeDEmeraldCard(
@@ -527,7 +527,7 @@ fun DashboardScreen(
                                 Icon(Icons.Default.EventNote, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(26.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (isArabic) "خطتك اليومية الجاهزة ($completionPct%)" else "Today's Ready Plan ($completionPct%)",
+                                    text = if (isArabic) "خطتك اليومية ($completionPct%)" else "Today's Ready Plan ($completionPct%)",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = PureWhite,
                                     fontWeight = FontWeight.Bold
@@ -545,7 +545,7 @@ fun DashboardScreen(
                                 Text(
                                     text = if (isArabic) "تغيير الخطة" else "Switch Plan",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = EmeraldMidnight,
+                                    color = SapphireAbyss,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                 )
@@ -559,7 +559,7 @@ fun DashboardScreen(
                                 .height(10.dp)
                                 .clip(RoundedCornerShape(5.dp)),
                             color = GoldSpecular,
-                            trackColor = EmeraldMidnight
+                            trackColor = SapphireAbyss
                         )
 
                         if (missedItem != null) {
@@ -588,7 +588,7 @@ fun DashboardScreen(
                 }
             }
 
-            // 30% Online Sponsored Ad Slot (preserved cleanly)
+            // 30% Online Sponsored Ad Slot
             item {
                 SponsoredAdCard(
                     placementKey = "dashboard_footer",
@@ -623,11 +623,11 @@ private fun ThreeDGridTile(
             verticalArrangement = Arrangement.Center
         ) {
             if (item.isTasbeehBeads) {
-                // Draw golden 3D rosary ring icon matching Screen 01
-                Canvas(modifier = Modifier.size(48.dp)) {
+                // Draw golden 3D rosary ring with tassel matching screenshot 01
+                Canvas(modifier = Modifier.size(50.dp)) {
                     val cx = size.width / 2f
-                    val cy = size.height / 2f
-                    val r = size.minDimension * 0.38f
+                    val cy = size.height * 0.44f
+                    val r = size.minDimension * 0.34f
                     val count = 12
                     for (i in 0 until count) {
                         val a = (2.0 * Math.PI * i) / count
@@ -643,6 +643,29 @@ private fun ThreeDGridTile(
                             center = Offset(bx, by)
                         )
                     }
+                    // Golden tassel hanging below rosary
+                    val tasselTop = cy + r + 3f
+                    drawLine(
+                        brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGoldDark)),
+                        start = Offset(cx, tasselTop),
+                        end = Offset(cx - 5f, tasselTop + 12f),
+                        strokeWidth = 3f,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGoldDark)),
+                        start = Offset(cx, tasselTop),
+                        end = Offset(cx, tasselTop + 14f),
+                        strokeWidth = 3.2f,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGoldDark)),
+                        start = Offset(cx, tasselTop),
+                        end = Offset(cx + 5f, tasselTop + 12f),
+                        strokeWidth = 3f,
+                        cap = StrokeCap.Round
+                    )
                 }
             } else {
                 Box(
@@ -668,7 +691,7 @@ private fun ThreeDGridTile(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium,
-                color = GoldSpecular,
+                color = PureWhite,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

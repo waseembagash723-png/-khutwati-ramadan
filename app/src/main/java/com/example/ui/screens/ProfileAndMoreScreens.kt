@@ -81,6 +81,8 @@ import com.example.ui.components.KhutwatiHeader
 import android.content.Intent
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MenuBook
@@ -88,8 +90,17 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.border
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.domain.model.NotificationSettings
 import com.example.domain.services.TactileFeedback
 import com.example.ui.components.EmeraldLuxuryBackdrop
 import com.example.ui.components.LuxuryTopHeader
@@ -106,8 +117,12 @@ import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
 import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
+import com.example.ui.theme.PremiumGoldDark
 import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SapphireAbyss
+import com.example.ui.theme.SapphireDeep
+import com.example.ui.theme.SapphireRoyal
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.ToggleGreenTrack
 
@@ -128,7 +143,8 @@ private data class MoreMenuCategory(
 fun MoreHubScreen(
     bundle: DashboardUiBundle,
     strings: AppStrings,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onGoHome: () -> Unit = { onNavigate("home") }
 ) {
     val isArabic = bundle.localState.language == AppLanguage.AR
 
@@ -270,11 +286,23 @@ fun MoreHubScreen(
     EmeraldLuxuryBackdrop {
         Column(modifier = Modifier.fillMaxSize()) {
             LuxuryTopHeader(
-                title = if (isArabic) "المزيد والأقسام" else "All Sections",
+                title = if (isArabic) "المزيد" else "More",
                 subtitle = if (isArabic) {
                     if (bundle.isOnline) "كل الأدوات مرتبة وواضحة • متصل" else "كل الأدوات مرتبة وواضحة • بدون نت"
                 } else {
                     if (bundle.isOnline) "Every tool organized • Online" else "Every tool organized • Offline Ready"
+                },
+                trailingAction = {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = SapphireDeep,
+                        border = BorderStroke(1.2.dp, PremiumGold),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.GridView, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
+                        }
+                    }
                 }
             )
 
@@ -383,6 +411,18 @@ fun MoreHubScreen(
                         isOnline = bundle.isOnline,
                         isArabic = isArabic,
                         modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                item {
+                    ThreeDGoldPillButton(
+                        text = if (isArabic) "العودة للرئيسية" else "Back to Home",
+                        icon = Icons.Default.Home,
+                        onClick = onGoHome,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 10.dp)
+                            .testTag("more_back_home_btn")
                     )
                 }
             }
@@ -574,7 +614,7 @@ fun ProfileScreen(
 }
 
 // =========================================================================
-// SCREEN 09 — الإعدادات والتنبيهات (Settings & Notifications Hub)
+// SCREEN 09 — الإعدادات والتنبيهات (Settings & Alerts — Stacked Pearl Pills)
 // =========================================================================
 @Composable
 fun SettingsScreen(
@@ -586,195 +626,403 @@ fun SettingsScreen(
     onOpenPrayerTimes: () -> Unit = {},
     onOpenPrivacy: () -> Unit,
     onOpenHelp: () -> Unit,
+    onSaveNotificationSettings: (NotificationSettings) -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val currentLang = bundle.localState.language
     val isArabic = currentLang == AppLanguage.AR
+    val notif = bundle.localState.notificationSettings
+
+    val notificationsEnabled = notif.prayersEnabled || notif.adhkarEnabled || notif.salawatEnabled
+    val soundEnabled = notif.adhanSoundEnabled
 
     EmeraldLuxuryBackdrop {
-        Column(modifier = Modifier.fillMaxSize()) {
-            LuxuryTopHeader(
-                title = if (isArabic) "الإعدادات والتنبيهات" else strings.settingsTitle,
-                subtitle = if (isArabic) "اللغة والصوت والموقع والمظهر" else "Language, Alerts, Location & Theme",
-                onBack = onBack
-            )
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    ParchmentInfoRow(
-                        title = if (isArabic) "إعدادات التنبيهات والجرس والصلاة على النبي ﷺ" else "Prayer, Imsakiya & Salawat Alerts",
-                        icon = Icons.Default.Notifications,
-                        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        onClick = onOpenNotifications
-                    )
-                }
-
-                item {
-                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.VolumeUp, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    text = if (isArabic) "الصوت واللغة" else strings.languageLabel,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = PureWhite,
-                                    fontWeight = FontWeight.Bold
-                                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                LuxuryTopHeader(
+                    title = if (isArabic) "الإعدادات" else strings.settingsTitle,
+                    subtitle = if (isArabic) "التنبيهات والصوت واللغة والمظهر" else "Alerts, Sound, Language & Theme",
+                    onBack = onBack,
+                    trailingAction = {
+                        Surface(
+                            shape = CircleShape,
+                            color = SapphireDeep,
+                            border = BorderStroke(1.3.dp, GoldSpecular),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Settings, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                FilterChip(
-                                    selected = currentLang == AppLanguage.AR,
-                                    onClick = {
-                                        TactileFeedback.playTap(context)
-                                        onSelectLanguage(AppLanguage.AR)
-                                    },
-                                    modifier = Modifier.weight(1f).height(48.dp),
-                                    label = { Text("العربية (RTL)", fontWeight = FontWeight.Bold) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = PremiumGold,
-                                        selectedLabelColor = EmeraldMidnight,
-                                        labelColor = PureWhite
+                        }
+                    }
+                )
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    // 1. التنبيهات والإشعارات (Pearl-cream pill + green switch; click row -> full notifications)
+                    item {
+                        ThreeDParchmentCard(
+                            onClick = onOpenNotifications,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_notifications_row"),
+                            cornerRadius = 24.dp
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(SapphireDeep)
+                                            .border(1.dp, PremiumGold, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.Notifications, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = if (isArabic) "التنبيهات والإشعارات" else "Notifications & Alerts",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = DarkText,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                )
-                                FilterChip(
-                                    selected = currentLang == AppLanguage.EN,
-                                    onClick = {
-                                        TactileFeedback.playTap(context)
-                                        onSelectLanguage(AppLanguage.EN)
+                                }
+                                Switch(
+                                    checked = notificationsEnabled,
+                                    onCheckedChange = { checked ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        TactileFeedback.playTap(context, soundEnabled)
+                                        onSaveNotificationSettings(
+                                            notif.copy(
+                                                prayersEnabled = checked,
+                                                suhoorEnabled = checked,
+                                                adhkarEnabled = checked,
+                                                salawatEnabled = checked
+                                            )
+                                        )
                                     },
-                                    modifier = Modifier.weight(1f).height(48.dp),
-                                    label = { Text("English (LTR)", fontWeight = FontWeight.Bold) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = PremiumGold,
-                                        selectedLabelColor = EmeraldMidnight,
-                                        labelColor = PureWhite
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = PureWhite,
+                                        checkedTrackColor = ToggleGreenTrack,
+                                        uncheckedThumbColor = PureWhite,
+                                        uncheckedTrackColor = SapphireRoyal.copy(alpha = 0.5f)
                                     )
                                 )
                             }
                         }
                     }
-                }
 
-                item {
-                    ThreeDEmeraldCard(
-                        onClick = onOpenPrayerTimes,
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 18.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                    // 2. صوت التطبيق والاهتزاز (Pearl-cream pill + green switch)
+                    item {
+                        ThreeDParchmentCard(
+                            onClick = {
+                                val next = !soundEnabled
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, next)
+                                onSaveNotificationSettings(notif.copy(adhanSoundEnabled = next))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_sound_row"),
+                            cornerRadius = 24.dp
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(12.dp))
-                                Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(SapphireDeep)
+                                            .border(1.dp, PremiumGold, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
+                                    }
+                                    Spacer(Modifier.width(12.dp))
                                     Text(
-                                        text = if (isArabic) "الموقع الجغرافي" else "Geographic Location",
+                                        text = if (isArabic) "صوت التطبيق" else "App Sound & Chimes",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = PureWhite,
-                                        fontWeight = FontWeight.Bold
+                                        color = DarkText,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                }
+                                Switch(
+                                    checked = soundEnabled,
+                                    onCheckedChange = { checked ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        TactileFeedback.playTap(context, checked)
+                                        onSaveNotificationSettings(notif.copy(adhanSoundEnabled = checked))
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = PureWhite,
+                                        checkedTrackColor = ToggleGreenTrack,
+                                        uncheckedThumbColor = PureWhite,
+                                        uncheckedTrackColor = SapphireRoyal.copy(alpha = 0.5f)
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    // 3. اللغة (< العربية / English >)
+                    item {
+                        ThreeDParchmentCard(
+                            onClick = {
+                                val nextLang = if (isArabic) AppLanguage.EN else AppLanguage.AR
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onSelectLanguage(nextLang)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_language_row"),
+                            cornerRadius = 24.dp
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(SapphireDeep)
+                                            .border(1.dp, PremiumGold, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.Language, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
+                                    }
+                                    Spacer(Modifier.width(12.dp))
                                     Text(
-                                        text = if (isArabic) bundle.localState.profile.city else bundle.localState.prayerSettings.cityName,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = GoldSpecular
+                                        text = if (isArabic) "اللغة" else "Language",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = DarkText,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = SapphireDeep,
+                                    border = BorderStroke(1.dp, PremiumGold)
+                                ) {
+                                    Text(
+                                        text = if (isArabic) "< العربية" else "< English",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                                     )
                                 }
                             }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = GoldSpecular)
                         }
                     }
-                }
 
-                item {
-                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                    // 4. المظهر (الوضع الليلي / نهاري)
+                    item {
+                        ThreeDParchmentCard(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onToggleDarkMode(!bundle.localState.darkMode)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_theme_row"),
+                            cornerRadius = 24.dp
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Palette, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    text = if (isArabic) "المظهر الداكن العميق" else strings.darkModeLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = PureWhite,
-                                    fontWeight = FontWeight.Bold
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(SapphireDeep)
+                                            .border(1.dp, PremiumGold, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.DarkMode, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = if (isArabic) "المظهر" else "Appearance",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = DarkText,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = SapphireDeep,
+                                    border = BorderStroke(1.dp, PremiumGold)
+                                ) {
+                                    Text(
+                                        text = if (bundle.localState.darkMode) {
+                                            if (isArabic) "الوضع الليلي" else "Night Mode"
+                                        } else {
+                                            if (isArabic) "ملكي فاتح" else "Royal Light"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                    )
+                                }
                             }
-                            Switch(
-                                checked = bundle.localState.darkMode,
-                                onCheckedChange = {
-                                    TactileFeedback.playTap(context)
-                                    onToggleDarkMode(it)
-                                },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = PureWhite,
-                                    checkedTrackColor = ToggleGreenTrack
-                                )
-                            )
                         }
                     }
-                }
 
-                item {
-                    ThreeDEmeraldCard(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Info, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(12.dp))
-                                Text(if (isArabic) "معلومات التطبيق والخصوصية" else strings.privacyTitle, style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.Bold)
-                            }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = GoldSpecular)
-                        }
+                    // 5. الموقع الجغرافي
+                    item {
+                        ParchmentInfoRow(
+                            title = if (isArabic) "الموقع الجغرافي (${bundle.localState.profile.city})" else "Location (${bundle.localState.prayerSettings.cityName})",
+                            icon = Icons.Default.LocationOn,
+                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            onClick = onOpenPrayerTimes
+                        )
                     }
-                }
 
-                item {
-                    ThreeDGoldPillButton(
-                        text = if (isArabic) "فتح إعدادات التنبيهات الكاملة ✓" else "Open Full Notification Alerts ✓",
-                        icon = Icons.Default.Notifications,
-                        onClick = onOpenNotifications,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    // 6. مشاركة التطبيق
+                    item {
+                        ParchmentInfoRow(
+                            title = if (isArabic) "مشاركة التطبيق" else "Share App",
+                            icon = Icons.Default.Share,
+                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(
+                                        Intent.EXTRA_TEXT,
+                                        if (isArabic) "تطبيق خُطَّتي الرمضانية — القرآن الكريم، مواقيت الصلاة، القبلة، الأذكار والسبحة بدون نت."
+                                        else "Khutwati Ramadan — Holy Quran, Prayer Times, Qibla, Adhkar & Tasbeeh."
+                                    )
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, if (isArabic) "مشاركة التطبيق" else "Share App"))
+                            }
+                        )
+                    }
+
+                    // 7. حول التطبيق والخصوصية
+                    item {
+                        ParchmentInfoRow(
+                            title = if (isArabic) "حول التطبيق والخصوصية" else strings.privacyTitle,
+                            icon = Icons.Default.Info,
+                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            onClick = onOpenPrivacy
+                        )
+                    }
+
+                    // 8. المساعدة والدعم
+                    item {
+                        ParchmentInfoRow(
+                            title = strings.helpSupportTitle,
+                            icon = Icons.AutoMirrored.Filled.HelpOutline,
+                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            onClick = onOpenHelp
+                        )
+                    }
+
+                    // 9. حفظ التغييرات / إعدادات التنبيهات الكاملة
+                    item {
+                        Spacer(Modifier.height(4.dp))
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "حفظ التغييرات" else "Save Changes",
+                            icon = Icons.Default.Check,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                TactileFeedback.playMilestoneChime(context, soundEnabled)
+                                onSaveNotificationSettings(notif)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (isArabic) "تم حفظ جميع التغييرات وتحديث التنبيهات" else "All settings & alerts saved"
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_save_btn")
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            )
         }
     }
 }
 
 @Composable
 fun PrivacyScreen(isArabic: Boolean, strings: AppStrings, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        KhutwatiHeader(title = strings.privacyTitle, onBack = onBack)
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = if (isArabic) "بياناتك محمية ومملوكة لك بالكامل" else "Your Data Is Private and Owned by You",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (isArabic)
-                            "• جميع بيانات خطتك وصلواتك وتقدمك في القرآن تُحفظ محلياً بالكامل على جهازك دون الحاجة لأي حساب أو تسجيل دخول.\n• يمكنك تصدير نسخة JSON أو حذف كافة بياناتك في أي وقت من شاشة الملف الشخصي."
-                        else
-                            "• Your Ramadan schedule, prayers, tasks, and Quran progress are stored privately on your device with no account or sign-in required.\n• You can export a JSON backup or erase all local records anytime from your Profile screen.",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = strings.privacyTitle,
+                subtitle = if (isArabic) "خُطَّتي الرمضانية • بدون تسجيل دخول" else "Khutwati Ramadan • Private & Offline",
+                onBack = onBack
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = if (isArabic) "بياناتك محمية ومملوكة لك بالكامل" else "Your Data Is Private and Owned by You",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = GoldSpecular,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = if (isArabic)
+                                    "• جميع بيانات خطتك وصلواتك وتقدمك في القرآن تُحفظ محلياً بالكامل على جهازك دون الحاجة لأي حساب أو تسجيل دخول.\n• التطبيق يعمل بشكل كامل بدون إنترنت، ويعرض محتوى دعائياً متوازناً فقط عند توفر الاتصال لدعم التطوير.\n• يمكنك تصدير نسخة JSON أو حذف كافة بياناتك في أي وقت من شاشة حسابي."
+                                else
+                                    "• Your Ramadan schedule, prayers, tasks, and Quran progress are stored privately on your device with no account or sign-in required.\n• The app works completely offline and only displays balanced ad banners when connected.\n• You can export a JSON backup or erase all local records anytime from Account.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = PureWhite
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -783,23 +1031,37 @@ fun PrivacyScreen(isArabic: Boolean, strings: AppStrings, onBack: () -> Unit) {
 
 @Composable
 fun HelpSupportScreen(isArabic: Boolean, strings: AppStrings, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        KhutwatiHeader(title = strings.helpSupportTitle, onBack = onBack)
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = if (isArabic) "الأسئلة الشائعة والإرشادات" else "Frequently Asked Questions",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (isArabic)
-                            "1. كيف أغيّر مدينتي أو طريقة حساب الصلاة؟ افتح صفحة مواقيت الصلاة واضغط GPS أو اختر مدينتك.\n2. كيف أعدل وقت السحور أو النوم؟ افتح تنظيم النوم والراحة وسيتم إعادة بناء جدولك تلقائياً دون تعارض مع الصلوات.\n3. كيف أضبط بداية شهر رمضان؟ افتح التقويم الرمضاني لتعديل الإزاحة (-1 / 0 / +1 يوم)."
-                        else
-                            "1. How do I update prayer times? Open Prayer Times and tap GPS or select your city preset and calculation method.\n2. How do I adjust work or sleep hours? Update Sleep & Rest or Onboarding and your 30-day schedule automatically recalculates without overlapping prayers.\n3. How do I adjust local moon-sighting? Open Ramadan Calendar to adjust the +/- 1 day start offset.",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = strings.helpSupportTitle,
+                subtitle = if (isArabic) "دليل استخدام مبسط وسريع" else "Quick & Easy App Guide",
+                onBack = onBack
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = if (isArabic) "الأسئلة الشائعة والإرشادات" else "Frequently Asked Questions",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = DarkText,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = if (isArabic)
+                                    "1. كيف أغيّر مدينتي أو طريقة حساب الصلاة؟ افتح مواقيت الصلاة واضغط GPS أو اختر مدينتك.\n2. كيف أسمع التنبيهات والصلاة على النبي ﷺ؟ فعّل التنبيهات وصوت التطبيق من الإعدادات واضغط الجرس الذهبي في الأعلى.\n3. كيف أقرأ المصحف الشريف؟ افتح القرآن الكريم واختر (قراءة القرآن) لتصفح 604 صفحة حقيقية بدون نت."
+                                else
+                                    "1. How do I update prayer times? Open Prayer Times and tap GPS or pick your city preset.\n2. How do alerts and Salawat chimes work? Enable Alerts & App Sound in Settings or tap the gold bell icon.\n3. How do I read the full Mushaf? Open Holy Quran and tap Read Quran to browse all 604 pages offline.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = DarkText
+                            )
+                        }
+                    }
                 }
             }
         }
