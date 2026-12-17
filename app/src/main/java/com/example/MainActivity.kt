@@ -1,19 +1,25 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -22,15 +28,19 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +60,7 @@ import com.example.domain.model.ScheduleStatus
 import com.example.domain.model.UserPreferences
 import com.example.domain.model.UserProfile
 import com.example.domain.services.NotificationScheduler
+import com.example.domain.services.TactileFeedback
 import com.example.localization.stringsFor
 import com.example.ui.KhutwatiViewModel
 import com.example.ui.screens.AdhkarAndTasbeehScreen
@@ -58,7 +69,9 @@ import com.example.ui.screens.ChallengesAndAchievementsScreen
 import com.example.ui.screens.DailyPlanScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.EidModeScreen
+import com.example.ui.screens.ElectronicTasbeehScreen
 import com.example.ui.screens.HelpSupportScreen
+import com.example.ui.screens.HijriMoonScreen
 import com.example.ui.screens.LanguageSelectionScreen
 import com.example.ui.screens.LastTenNightsScreen
 import com.example.ui.screens.MealAndShoppingScreen
@@ -70,6 +83,7 @@ import com.example.ui.screens.PlanPreviewScreen
 import com.example.ui.screens.PrayerTimesScreen
 import com.example.ui.screens.PrivacyScreen
 import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.QiblaCompassScreen
 import com.example.ui.screens.QuranHubScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SleepManagerScreen
@@ -79,8 +93,11 @@ import com.example.ui.screens.TaskManagerScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.screens.ZakatAndCharityScreen
 import com.example.ui.theme.EmeraldDeep
-import com.example.ui.theme.EmeraldLightTint
+import com.example.ui.theme.EmeraldMidnight
+import com.example.ui.theme.EmeraldSecondary
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.KhutwatiTheme
+import com.example.ui.theme.PremiumGoldLight
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,10 +150,28 @@ private fun KhutwatiRootApp(
     var draftPrefs by remember { mutableStateOf<UserPreferences?>(null) }
     var draftPrayer by remember { mutableStateOf<PrayerSettings?>(null) }
 
-    val topTabRoutes = setOf("home", "plan", "quran", "progress", "more")
+    val context = LocalContext.current
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    val topTabRoutes = setOf("home", "quran", "profile", "settings", "more")
     val showBottomBar = currentRoute in topTabRoutes
 
     fun navigateTop(route: String) {
+        TactileFeedback.playTap(context, bundle.localState.notificationSettings.adhanSoundEnabled)
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -152,36 +187,43 @@ private fun KhutwatiRootApp(
             bottomBar = {
                 if (showBottomBar) {
                     val navItems = listOf(
-                        Triple("home", strings.navHome, Icons.Default.Home),
-                        Triple("plan", strings.navPlan, Icons.Default.CalendarToday),
-                        Triple("quran", strings.navQuran, Icons.Default.MenuBook),
-                        Triple("progress", strings.navProgress, Icons.Default.BarChart),
-                        Triple("more", strings.navProfile, Icons.Default.GridView)
+                        Triple("home", if (isArabic) "الرئيسية" else "Home", Icons.Default.Home),
+                        Triple("quran", if (isArabic) "القرآن" else "Quran", Icons.Default.MenuBook),
+                        Triple("profile", if (isArabic) "حسابي" else "Account", Icons.Default.Person),
+                        Triple("settings", if (isArabic) "الإعدادات" else "Settings", Icons.Default.Settings),
+                        Triple("more", if (isArabic) "المزيد" else "More", Icons.Default.GridView)
                     )
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 8.dp
+                        containerColor = EmeraldMidnight,
+                        tonalElevation = 10.dp
                     ) {
                         navItems.forEach { (route, label, icon) ->
                             val selected = currentRoute == route
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTop(route) },
-                                icon = { Icon(icon, contentDescription = label) },
+                                icon = {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = label,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                },
                                 label = {
                                     Text(
                                         text = label,
+                                        fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                        fontWeight = FontWeight.Bold
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = EmeraldDeep,
-                                    selectedTextColor = EmeraldDeep,
-                                    indicatorColor = EmeraldLightTint,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    selectedIconColor = GoldSpecular,
+                                    selectedTextColor = GoldSpecular,
+                                    indicatorColor = EmeraldSecondary,
+                                    unselectedIconColor = PremiumGoldLight.copy(alpha = 0.72f),
+                                    unselectedTextColor = PremiumGoldLight.copy(alpha = 0.72f)
                                 ),
                                 modifier = Modifier.testTag("nav_tab_$route")
                             )
@@ -304,6 +346,8 @@ private fun KhutwatiRootApp(
                                 val nextLang = if (isArabic) AppLanguage.EN else AppLanguage.AR
                                 viewModel.setLanguage(nextLang)
                             },
+                            onIncrementSalawat = { viewModel.incrementTasbeeh() },
+                            onTriggerBellChime = { viewModel.playBellChime() },
                             onToggleSchedule = { item ->
                                 val nextStatus = if (item.status == ScheduleStatus.COMPLETED.raw) ScheduleStatus.PENDING else ScheduleStatus.COMPLETED
                                 viewModel.toggleScheduleStatus(item, nextStatus)
@@ -328,6 +372,9 @@ private fun KhutwatiRootApp(
                             onEditScheduleItem = { item, en, ar, start, end ->
                                 viewModel.updateScheduleItemTimes(item, en, ar, start, end)
                             },
+                            onApplyReadyPlan = { viewModel.applyReadyPlan(it) },
+                            onSelectCity = { viewModel.selectCityPreset(it) },
+                            onOpenPrayerTimes = { navController.navigate("prayer_times") },
                             onRegeneratePlan = { viewModel.regeneratePlan() },
                             onResetPlan = { viewModel.resetPlanToDefaults() },
                             onOpenCalendar = { navController.navigate("calendar") },
@@ -348,7 +395,11 @@ private fun KhutwatiRootApp(
                     }
 
                     composable("progress") {
-                        StatisticsScreen(bundle = bundle, strings = strings)
+                        StatisticsScreen(
+                            bundle = bundle,
+                            strings = strings,
+                            onBack = { navController.popBackStack() }
+                        )
                     }
 
                     composable("more") {
@@ -368,6 +419,27 @@ private fun KhutwatiRootApp(
                             onSelectCity = { viewModel.selectCityPreset(it) },
                             onUpdateGpsLocation = { lat, lon, city -> viewModel.updatePrayerCoordinates(lat, lon, city) },
                             onUpdatePrayerSettings = { viewModel.updatePrayerSettings(it) },
+                            onToggleAdhanSound = { enabled ->
+                                viewModel.saveNotificationSettings(
+                                    bundle.localState.notificationSettings.copy(
+                                        adhanSoundEnabled = enabled,
+                                        prayersEnabled = enabled
+                                    )
+                                )
+                            },
+                            onTestMuezzinBell = {
+                                val title = if (isArabic) {
+                                    "المؤذن — ${bundle.localState.profile.city}"
+                                } else {
+                                    "Muezzin — ${bundle.localState.prayerSettings.cityName}"
+                                }
+                                val body = if (isArabic) {
+                                    "الصلاة القادمة: ${bundle.countdown.nextPrayerNameAr} ${bundle.countdown.nextPrayerTimeAr}"
+                                } else {
+                                    "Next Prayer: ${bundle.countdown.nextPrayerNameEn} ${bundle.countdown.nextPrayerTimeEn}"
+                                }
+                                viewModel.triggerTestNotification(title, body)
+                            },
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -379,6 +451,35 @@ private fun KhutwatiRootApp(
                             onToggleAdhkar = { viewModel.toggleAdhkarCompleted(it) },
                             onIncrementTasbeeh = { viewModel.incrementTasbeeh() },
                             onResetTasbeeh = { viewModel.resetTasbeeh() },
+                            onSendSalawatTest = { viewModel.triggerSalawatNotification() },
+                            onOpenElectronicTasbeeh = { navController.navigate("tasbeeh") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("tasbeeh") {
+                        ElectronicTasbeehScreen(
+                            bundle = bundle,
+                            strings = strings,
+                            onIncrementTasbeeh = { viewModel.incrementTasbeeh() },
+                            onResetTasbeeh = { viewModel.resetTasbeeh() },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("qibla") {
+                        QiblaCompassScreen(
+                            bundle = bundle,
+                            onOpenCitySelector = { navController.navigate("prayer_times") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("hijri_calendar") {
+                        HijriMoonScreen(
+                            bundle = bundle,
+                            onOpenImsakiya = { navController.navigate("calendar") },
+                            onOpenLastTenNights = { navController.navigate("last_ten_nights") },
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -464,7 +565,7 @@ private fun KhutwatiRootApp(
                             bundle = bundle,
                             strings = strings,
                             onOpenQuran = { navigateTop("quran") },
-                            onOpenAdhkar = { navController.navigate("adhkar") },
+                            onOpenAdhkar = { navigateTop("adhkar") },
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -483,6 +584,8 @@ private fun KhutwatiRootApp(
                             strings = strings,
                             onSaveSettings = { viewModel.saveNotificationSettings(it) },
                             onTriggerTest = { t, b -> viewModel.triggerTestNotification(t, b) },
+                            onTriggerSalawat = { viewModel.triggerSalawatNotification() },
+                            onTriggerDhikr = { viewModel.triggerDhikrNotification() },
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -500,8 +603,11 @@ private fun KhutwatiRootApp(
                                     popUpTo(0) { inclusive = true }
                                 }
                             },
-                            onOpenSettings = { navController.navigate("settings") },
-                            onBack = { navController.popBackStack() }
+                            onOpenSettings = { navigateTop("settings") },
+                            onNavigate = { route ->
+                                if (route in topTabRoutes) navigateTop(route) else navController.navigate(route)
+                            },
+                            onBack = null
                         )
                     }
 
@@ -512,9 +618,10 @@ private fun KhutwatiRootApp(
                             onSelectLanguage = { viewModel.setLanguage(it) },
                             onToggleDarkMode = { viewModel.setDarkMode(it) },
                             onOpenNotifications = { navController.navigate("notifications") },
+                            onOpenPrayerTimes = { navController.navigate("prayer_times") },
                             onOpenPrivacy = { navController.navigate("privacy") },
                             onOpenHelp = { navController.navigate("help") },
-                            onBack = { navController.popBackStack() }
+                            onBack = null
                         )
                     }
 

@@ -104,7 +104,7 @@ fun MushafReaderSection(
     onBookmarkPage: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var fontSizeSp by remember { mutableFloatStateOf(22f) }
+    var fontSizeSp by remember { mutableFloatStateOf(24f) }
     var showJumpDialog by remember { mutableStateOf(false) }
     var showFullScreen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -153,29 +153,31 @@ fun MushafReaderSection(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
-                        onClick = { fontSizeSp = (fontSizeSp - 2f).coerceAtLeast(16f) },
+                        onClick = { fontSizeSp = (fontSizeSp - 2f).coerceAtLeast(18f) },
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
                             Icons.Default.TextDecrease,
                             contentDescription = if (isArabic) "تصغير الخط" else "Decrease Font",
-                            tint = EmeraldDeep
+                            tint = EmeraldDeep,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                     Text(
                         text = "${fontSizeSp.toInt()}",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         color = EmeraldDeep,
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(
-                        onClick = { fontSizeSp = (fontSizeSp + 2f).coerceAtMost(32f) },
+                        onClick = { fontSizeSp = (fontSizeSp + 2f).coerceAtMost(34f) },
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
                             Icons.Default.TextIncrease,
                             contentDescription = if (isArabic) "تكبير الخط" else "Increase Font",
-                            tint = EmeraldDeep
+                            tint = EmeraldDeep,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                 }

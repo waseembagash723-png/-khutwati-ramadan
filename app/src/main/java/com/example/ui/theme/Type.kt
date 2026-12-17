@@ -33,46 +33,58 @@ fun khutwatiTypography(isArabic: Boolean): Typography {
         displayLarge = TextStyle(
             fontFamily = activeFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 36.sp,
-            lineHeight = 44.sp
+            fontSize = 38.sp,
+            lineHeight = 46.sp
         ),
         headlineLarge = TextStyle(
             fontFamily = activeFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 26.sp,
-            lineHeight = 34.sp
+            fontSize = 28.sp,
+            lineHeight = 36.sp
         ),
         headlineMedium = TextStyle(
             fontFamily = activeFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 30.sp
+            fontSize = 24.sp,
+            lineHeight = 32.sp
         ),
         titleLarge = TextStyle(
             fontFamily = activeFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp,
-            lineHeight = 26.sp
+            fontWeight = FontWeight.Bold,
+            fontSize = 21.sp,
+            lineHeight = 29.sp
         ),
         titleMedium = TextStyle(
             fontFamily = activeFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            lineHeight = 22.sp
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            lineHeight = 25.sp
         ),
         bodyLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 17.sp,
+            lineHeight = 25.sp
+        ),
+        bodyMedium = TextStyle(
             fontFamily = activeFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 15.sp,
             lineHeight = 22.sp
         ),
-        bodyMedium = TextStyle(
+        bodySmall = TextStyle(
             fontFamily = activeFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
-            lineHeight = 19.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp
         ),
         labelLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            lineHeight = 22.sp
+        ),
+        labelMedium = TextStyle(
             fontFamily = activeFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
@@ -80,9 +92,9 @@ fun khutwatiTypography(isArabic: Boolean): Typography {
         ),
         labelSmall = TextStyle(
             fontFamily = activeFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 16.sp
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
         )
     )
 }

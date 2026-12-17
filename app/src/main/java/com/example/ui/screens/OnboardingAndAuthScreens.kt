@@ -80,6 +80,7 @@ import com.example.ui.components.ScheduleTimelineCard
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
@@ -648,7 +649,7 @@ private fun HourSliderCard(
                 Text(
                     text = if (suffix == ":00") "%02d:00".format(value) else "$value $suffix",
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmeraldSecondary,
+                    color = GoldSpecular,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -657,7 +658,7 @@ private fun HourSliderCard(
                 onValueChange = { onChange(it.toInt()) },
                 valueRange = range.first.toFloat()..range.last.toFloat(),
                 steps = (range.last - range.first - 1).coerceAtLeast(0),
-                colors = SliderDefaults.colors(thumbColor = PremiumGold, activeTrackColor = EmeraldDeep)
+                colors = SliderDefaults.colors(thumbColor = PremiumGold, activeTrackColor = PremiumGold)
             )
         }
     }

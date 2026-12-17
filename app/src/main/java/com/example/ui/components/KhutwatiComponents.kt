@@ -77,9 +77,12 @@ import com.example.domain.model.DailyScheduleItem
 import com.example.domain.model.ScheduleStatus
 import com.example.domain.services.PrayerTimeCalculator
 import com.example.localization.AppStrings
+import com.example.ui.theme.DarkText
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GoldParchmentTop
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldDark
 import com.example.ui.theme.PremiumGoldLight
@@ -128,69 +131,12 @@ fun KhutwatiHeader(
     onBack: (() -> Unit)? = null,
     trailingAction: (@Composable () -> Unit)? = null
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(listOf(EmeraldDeep, EmeraldSecondary)),
-                RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-            )
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            if (onBack != null) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("header_back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = PureWhite
-                    )
-                }
-            } else {
-                Spacer(Modifier.width(8.dp))
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = PureWhite,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PremiumGoldLight,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            if (trailingAction != null) {
-                trailingAction()
-            } else {
-                Spacer(Modifier.width(48.dp))
-            }
-        }
-    }
+    LuxuryTopHeader(
+        title = title,
+        subtitle = subtitle,
+        onBack = onBack,
+        trailingAction = trailingAction
+    )
 }
 
 @Composable
@@ -201,38 +147,14 @@ fun GoldPrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null
 ) {
-    val goldBrush = Brush.horizontalGradient(
-        colors = if (enabled) listOf(PremiumGoldLight, PremiumGold, Color(0xFFC79F4B))
-        else listOf(PremiumGold.copy(alpha = 0.45f), PremiumGold.copy(alpha = 0.45f))
-    )
-    Button(
+    ThreeDGoldPillButton(
+        text = text,
         onClick = onClick,
+        modifier = modifier,
+        icon = icon,
         enabled = enabled,
-        modifier = modifier
-            .height(52.dp)
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(26.dp))
-            .background(goldBrush),
-        shape = RoundedCornerShape(26.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
-            contentColor = EmeraldDeep,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = EmeraldDeep.copy(alpha = 0.55f)
-        ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = EmeraldDeep)
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = EmeraldDeep
-        )
-    }
+        height = 56.dp
+    )
 }
 
 @Composable
@@ -361,16 +283,16 @@ fun ScheduleTimelineCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isCompleted) SuccessGreen.copy(alpha = 0.15f)
-                        else PremiumGoldLight.copy(alpha = 0.55f)
+                        if (isCompleted) SuccessGreen.copy(alpha = 0.18f)
+                        else PremiumGoldLight.copy(alpha = 0.65f)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -378,18 +300,20 @@ fun ScheduleTimelineCard(
                     imageVector = icon,
                     contentDescription = title,
                     tint = if (isCompleted) SuccessGreen else EmeraldDeep,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = "$startText - $endText",
                     style = MaterialTheme.typography.bodyMedium,
@@ -400,12 +324,12 @@ fun ScheduleTimelineCard(
             Box(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
-                    .size(34.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(if (isCompleted) SuccessGreen else Color.Transparent)
                     .border(
-                        width = 2.dp,
-                        color = if (isCompleted) SuccessGreen else if (isMissed) WarningAmber else SecondaryText.copy(alpha = 0.45f),
+                        width = 2.2.dp,
+                        color = if (isCompleted) SuccessGreen else if (isMissed) WarningAmber else SecondaryText.copy(alpha = 0.55f),
                         shape = CircleShape
                     )
                     .clickable(onClick = onToggleComplete)
@@ -417,7 +341,7 @@ fun ScheduleTimelineCard(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Completed",
                         tint = PureWhite,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -438,8 +362,8 @@ fun MissedActivityBanner(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PremiumGoldLight.copy(alpha = 0.55f)),
-        border = BorderStroke(1.dp, WarningAmber)
+        colors = CardDefaults.cardColors(containerColor = GoldParchmentTop),
+        border = BorderStroke(1.2.dp, PremiumGold)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -448,29 +372,31 @@ fun MissedActivityBanner(
                 Text(
                     text = strings.missedActivityPrompt,
                     style = MaterialTheme.typography.titleMedium,
-                    color = EmeraldDeep
+                    color = EmeraldDeep,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = name,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = DarkText
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onReschedule,
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldDeep),
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldDeep, contentColor = PureWhite),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(strings.rescheduleBtn, fontSize = 12.sp)
                 }
                 OutlinedButton(
                     onClick = onComplete,
+                    border = BorderStroke(1.dp, EmeraldDeep),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(strings.markDoneBtn, fontSize = 12.sp)
+                    Text(strings.markDoneBtn, fontSize = 12.sp, color = EmeraldDeep)
                 }
                 TextButton(onClick = onSkip) {
                     Text(strings.skipBtn, fontSize = 12.sp, color = SecondaryText)
@@ -483,11 +409,11 @@ fun MissedActivityBanner(
 @Composable
 fun QuickStatusChip(
     text: String,
-    color: Color = EmeraldSecondary
+    color: Color = GoldSpecular
 ) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = color.copy(alpha = 0.14f)
+        color = color.copy(alpha = 0.16f)
     ) {
         Text(
             text = text,

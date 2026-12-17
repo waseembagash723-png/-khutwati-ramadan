@@ -70,13 +70,25 @@ import com.example.ui.DashboardUiBundle
 import com.example.ui.components.GoldPrimaryButton
 import com.example.ui.components.KhutwatiHeader
 import com.example.ui.components.QuickStatusChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.SwitchDefaults
+import com.example.domain.services.TactileFeedback
+import com.example.ui.components.EmeraldLuxuryBackdrop
+import com.example.ui.components.LuxuryTopHeader
+import com.example.ui.components.ThreeDEmeraldCard
+import com.example.ui.components.ThreeDGoldPillButton
+import com.example.ui.components.ThreeDParchmentCard
+import com.example.ui.theme.DarkText
 import com.example.ui.theme.EmeraldDeep
+import com.example.ui.theme.EmeraldMidnight
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.ToggleGreenTrack
 
 @Composable
 fun AiAssistantScreen(
@@ -191,7 +203,7 @@ fun AiAssistantScreen(
                                     Text(
                                         text = "• [${timeRange}] ${if (isArabic) item.titleAr else item.titleEn}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = EmeraldSecondary
+                                        color = GoldSpecular
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
@@ -215,9 +227,9 @@ fun AiAssistantScreen(
             if (aiState is UiState.Loading) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = EmeraldDeep, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = GoldSpecular, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (isArabic) "جارٍ التفكير..." else "Planning...", color = EmeraldSecondary)
+                        Text(if (isArabic) "جارٍ التفكير..." else "Planning...", color = PremiumGoldLight)
                     }
                 }
             } else if (aiState is UiState.Error) {
@@ -252,7 +264,7 @@ fun AiAssistantScreen(
                     },
                     modifier = Modifier.testTag("ai_send_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = EmeraldDeep)
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = GoldSpecular)
                 }
             }
         }
@@ -410,6 +422,8 @@ fun NotificationsScreen(
     strings: AppStrings,
     onSaveSettings: (NotificationSettings) -> Unit,
     onTriggerTest: (String, String) -> Boolean,
+    onTriggerSalawat: () -> Boolean = { false },
+    onTriggerDhikr: () -> Boolean = { false },
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -431,58 +445,186 @@ fun NotificationsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(title = strings.notificationsTitle, onBack = onBack)
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = if (isArabic) "التنبيهات والجرس" else strings.notificationsTitle,
+                subtitle = if (isArabic) "تنبيهات الصلاة والإمساكية والصلاة على النبي ﷺ" else "Prayers, Imsakiya & Salawat Alerts",
+                onBack = onBack
+            )
 
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { NotifToggleCard(if (isArabic) "تنبيه السحور" else "Suhoor Reminder", cfg.suhoorEnabled) { cfg = cfg.copy(suhoorEnabled = it); onSaveSettings(cfg) } }
-            item { NotifToggleCard(if (isArabic) "تنبيهات الصلوات الخمس" else "5 Prayer Times", cfg.prayersEnabled) { cfg = cfg.copy(prayersEnabled = it); onSaveSettings(cfg) } }
-            item { NotifToggleCard(if (isArabic) "تنبيه ورد القرآن" else "Quran Reading Sessions", cfg.quranEnabled) { cfg = cfg.copy(quranEnabled = it); onSaveSettings(cfg) } }
-            item { NotifToggleCard(if (isArabic) "تنبيه الأذكار" else "Morning & Evening Adhkar", cfg.adhkarEnabled) { cfg = cfg.copy(adhkarEnabled = it); onSaveSettings(cfg) } }
-            item { NotifToggleCard(if (isArabic) "تنبيهات المهام" else "Custom Task Reminders", cfg.tasksEnabled) { cfg = cfg.copy(tasksEnabled = it); onSaveSettings(cfg) } }
-
-            item {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text("${if (isArabic) "التنبيه قبل الموعد بـ" else "Lead Time"}: ${cfg.leadMinutes} min", fontWeight = FontWeight.Bold)
-                        Slider(
-                            value = cfg.leadMinutes.toFloat(),
-                            onValueChange = { cfg = cfg.copy(leadMinutes = it.toLong()) },
-                            onValueChangeFinished = { onSaveSettings(cfg) },
-                            valueRange = 0f..60f
-                        )
-                        Text("${if (isArabic) "ساعات الهدوء" else "Quiet Hours"}: ${cfg.quietStartHour}:00 - ${cfg.quietEndHour}:00", style = MaterialTheme.typography.bodySmall)
+            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    NotifToggleCard(if (isArabic) "تنبيهات الصلاة والمؤذن" else "Prayer & Muezzin Alerts", cfg.prayersEnabled) {
+                        TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                        cfg = cfg.copy(prayersEnabled = it)
+                        onSaveSettings(cfg)
                     }
                 }
-            }
+                item {
+                    NotifToggleCard(if (isArabic) "تنبيه الإمساكية والسحور" else "Imsakiya & Suhoor Alert", cfg.suhoorEnabled) {
+                        TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                        cfg = cfg.copy(suhoorEnabled = it)
+                        onSaveSettings(cfg)
+                    }
+                }
+                item {
+                    NotifToggleCard(if (isArabic) "تنبيه ليلة القدر والأذكار" else "Laylat al-Qadr & Adhkar Alerts", cfg.adhkarEnabled) {
+                        TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                        cfg = cfg.copy(adhkarEnabled = it)
+                        onSaveSettings(cfg)
+                    }
+                }
+                item {
+                    NotifToggleCard(if (isArabic) "تذكير الصلاة على النبي ﷺ" else "Salawat Reminder ﷺ", cfg.salawatEnabled) {
+                        TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                        cfg = cfg.copy(salawatEnabled = it)
+                        onSaveSettings(cfg)
+                    }
+                }
+                item {
+                    NotifToggleCard(if (isArabic) "صوت الجرس والتفاعل والاهتزاز" else "Sound Chime & Vibration", cfg.adhanSoundEnabled) {
+                        TactileFeedback.playTap(context, it)
+                        cfg = cfg.copy(adhanSoundEnabled = it)
+                        onSaveSettings(cfg)
+                    }
+                }
+                if (cfg.salawatEnabled) {
+                    item {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = if (isArabic) "تكرار تذكير الصلاة على النبي ﷺ:" else "Salawat Interval:",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = GoldSpecular,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(1L, 2L, 3L).forEach { hrs ->
+                                        FilterChip(
+                                            selected = cfg.salawatIntervalHours == hrs,
+                                            onClick = {
+                                                TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                                                cfg = cfg.copy(salawatIntervalHours = hrs)
+                                                onSaveSettings(cfg)
+                                            },
+                                            modifier = Modifier.weight(1f).height(48.dp),
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = PremiumGold,
+                                                selectedLabelColor = EmeraldMidnight,
+                                                labelColor = PureWhite
+                                            ),
+                                            label = {
+                                                Text(
+                                                    text = if (isArabic) "كل $hrs س" else "Every ${hrs}h",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
-            item {
-                GoldPrimaryButton(
-                    text = if (isArabic) "إرسال إشعار تجريبي الآن" else "Send Test Notification",
-                    icon = Icons.Default.NotificationsActive,
-                    onClick = {
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "${if (isArabic) "التنبيه قبل الصلاة بـ" else "Lead Time"}: ${cfg.leadMinutes} ${if (isArabic) "دقيقة" else "min"}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = PureWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Slider(
+                                value = cfg.leadMinutes.toFloat(),
+                                onValueChange = { cfg = cfg.copy(leadMinutes = it.toLong()) },
+                                onValueChangeFinished = { onSaveSettings(cfg) },
+                                valueRange = 0f..60f
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    fun ensurePermissionAndRun(action: () -> Boolean, successMsgAr: String, successMsgEn: String) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                             if (!granted) {
                                 notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                return@GoldPrimaryButton
+                                return
                             }
                         }
-                        val ok = onTriggerTest(
-                            strings.appName,
-                            if (isArabic) "تنبيه تجريبي: جدولك الرمضاني نشط" else "Test Reminder: Your Ramadan schedule is active"
+                        val ok = action()
+                        feedback = if (ok) (if (isArabic) successMsgAr else successMsgEn) else (if (isArabic) "يرجى تفعيل الإشعارات" else "Please allow notifications")
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "حفظ الإعدادات واختبار الجرس ✓" else "Save & Test Muezzin Bell ✓",
+                            icon = Icons.Default.NotificationsActive,
+                            onClick = {
+                                onSaveSettings(cfg)
+                                ensurePermissionAndRun(
+                                    {
+                                        onTriggerTest(
+                                            if (isArabic) "تنبيه المؤذن — ${bundle.localState.profile.city}" else "Muezzin Alert — ${bundle.localState.prayerSettings.cityName}",
+                                            if (isArabic) "حان موعد الاستعداد للصلاة (${bundle.countdown.nextPrayerNameAr} ${bundle.countdown.nextPrayerTimeAr})" else "Next Prayer: ${bundle.countdown.nextPrayerNameEn} at ${bundle.countdown.nextPrayerTimeEn}"
+                                        )
+                                    },
+                                    "تم حفظ الإعدادات وإرسال إشعار المؤذن",
+                                    "Settings saved & Muezzin alert sent!"
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("test_notification_button")
                         )
-                        feedback = if (ok) (if (isArabic) "تم الإرسال" else "Sent!") else (if (isArabic) "تعذر الإرسال" else "Blocked")
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("test_notification_button")
-                )
-                if (feedback != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(feedback!!, color = SuccessGreen, style = MaterialTheme.typography.bodyMedium)
+
+                        ThreeDEmeraldCard(
+                            onClick = {
+                                ensurePermissionAndRun(
+                                    onTriggerSalawat,
+                                    "تم إرسال تذكير الصلاة على النبي ﷺ",
+                                    "Salawat reminder sent!"
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 18.dp
+                        ) {
+                            Text(
+                                text = if (isArabic) "إرسال تذكير الصلاة على النبي ﷺ الآن" else "Send Salawat Reminder ﷺ Now",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = GoldSpecular,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+
+                        ThreeDEmeraldCard(
+                            onClick = {
+                                ensurePermissionAndRun(
+                                    onTriggerDhikr,
+                                    "تم إرسال إشعار الأذكار",
+                                    "Adhkar notification sent!"
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 18.dp
+                        ) {
+                            Text(
+                                text = if (isArabic) "إرسال تذكير الأذكار الآن" else "Send Adhkar Reminder Now",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = PureWhite,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+
+                        if (feedback != null) {
+                            Text(feedback!!, color = GoldSpecular, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }
@@ -491,14 +633,27 @@ fun NotificationsScreen(
 
 @Composable
 private fun NotifToggleCard(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = checked, onCheckedChange = onChange)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = DarkText,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            )
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = PureWhite,
+                    checkedTrackColor = ToggleGreenTrack
+                )
+            )
         }
     }
 }

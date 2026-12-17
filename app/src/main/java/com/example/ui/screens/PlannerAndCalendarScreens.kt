@@ -83,6 +83,28 @@ import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SuccessGreen
 import java.util.Calendar
 
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.example.domain.model.CityPreset
+import com.example.domain.services.RamadanSchedulingEngine
+import com.example.domain.services.ReadyPlanPreset
+import com.example.domain.services.TactileFeedback
+import com.example.ui.components.EmeraldLuxuryBackdrop
+import com.example.ui.components.LuxuryTopHeader
+import com.example.ui.components.ThreeDEmeraldCard
+import com.example.ui.components.ThreeDGoldPillButton
+import com.example.ui.components.ThreeDParchmentCard
+import com.example.ui.theme.DarkText
+import com.example.ui.theme.EmeraldMidnight
+import com.example.ui.theme.GoldParchmentTop
+import com.example.ui.theme.GoldSpecular
+import com.example.ui.theme.PremiumGoldDark
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DailyPlanScreen(
     bundle: DashboardUiBundle,
@@ -90,6 +112,9 @@ fun DailyPlanScreen(
     onSelectDay: (Int) -> Unit,
     onToggleSchedule: (DailyScheduleItem) -> Unit,
     onEditScheduleItem: (DailyScheduleItem, String, String, Int, Int) -> Unit,
+    onApplyReadyPlan: (ReadyPlanPreset) -> Unit = {},
+    onSelectCity: (CityPreset) -> Unit = {},
+    onOpenPrayerTimes: () -> Unit = {},
     onRegeneratePlan: () -> Unit,
     onResetPlan: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -103,6 +128,8 @@ fun DailyPlanScreen(
 
     var editingItem by remember { mutableStateOf<DailyScheduleItem?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showCityDialog by remember { mutableStateOf(false) }
+    var appliedPresetId by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -124,9 +151,58 @@ fun DailyPlanScreen(
             }
         )
 
+        // Location Bar (Plan tailored to city/GPS prayer times)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .minimumInteractiveComponentSize()
+                .clickable { showCityDialog = true },
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = EmeraldDeep),
+            border = BorderStroke(1.2.dp, PremiumGold)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = if (isArabic) "خطتك مضبوطة لموقع: ${bundle.localState.profile.city}" else "Location Plan: ${bundle.localState.prayerSettings.cityName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PureWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val fajrStr = PrayerTimeCalculator.formatMinutes(bundle.prayerTimes.fajrMinutes, isArabic)
+                        val maghribStr = PrayerTimeCalculator.formatMinutes(bundle.prayerTimes.maghribMinutes, isArabic)
+                        Text(
+                            text = if (isArabic) "الفجر $fajrStr • المغرب $maghribStr" else "Fajr $fajrStr • Iftar $maghribStr",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PremiumGoldLight
+                        )
+                    }
+                }
+                Surface(shape = RoundedCornerShape(12.dp), color = PremiumGold) {
+                    Text(
+                        text = if (isArabic) "تغيير" else "City",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = EmeraldDeep,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         // Day Selector Strip (1..30)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items((1..totalDays).toList()) { d ->
@@ -134,21 +210,22 @@ fun DailyPlanScreen(
                 val isLastTen = d >= 21
                 Surface(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable { onSelectDay(d) }
                         .testTag("plan_day_$d"),
                     color = when {
-                        active -> EmeraldDeep
-                        isLastTen -> PremiumGoldLight
+                        active -> PremiumGold
+                        isLastTen -> GoldParchmentTop
                         else -> MaterialTheme.colorScheme.surface
                     },
-                    border = BorderStroke(1.dp, if (active) PremiumGold else MaterialTheme.colorScheme.outline)
+                    border = BorderStroke(1.2.dp, if (active) GoldSpecular else MaterialTheme.colorScheme.outline)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "$d",
-                            color = if (active) PureWhite else EmeraldDeep,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (active || isLastTen) EmeraldMidnight else PureWhite,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -165,29 +242,105 @@ fun DailyPlanScreen(
         ) {
             OutlinedButton(
                 onClick = onRegeneratePlan,
-                modifier = Modifier.weight(1f).testTag("regenerate_plan_button"),
+                modifier = Modifier.weight(1f).height(48.dp).testTag("regenerate_plan_button"),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(strings.regeneratePlan, style = MaterialTheme.typography.labelSmall)
+                Text(strings.regeneratePlan, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
             OutlinedButton(
                 onClick = { showResetDialog = true },
-                modifier = Modifier.weight(1f).testTag("reset_plan_button"),
+                modifier = Modifier.weight(1f).height(48.dp).testTag("reset_plan_button"),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(strings.resetPlan, style = MaterialTheme.typography.labelSmall)
+                Text(strings.resetPlan, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Ready-Made Plans Carousel
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (isArabic) "خطط جاهزة حسب موقعك (اختر بضغطة):" else "Ready-Made Plans for Your Location:",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoldSpecular,
+                        fontWeight = FontWeight.Bold
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(RamadanSchedulingEngine.readyPlans, key = { it.id }) { preset ->
+                            val isApplied = appliedPresetId == preset.id
+                            Card(
+                                modifier = Modifier
+                                    .width(248.dp)
+                                    .minimumInteractiveComponentSize()
+                                    .clickable {
+                                        onApplyReadyPlan(preset)
+                                        appliedPresetId = preset.id
+                                    },
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isApplied) EmeraldMidnight else MaterialTheme.colorScheme.surface
+                                ),
+                                border = BorderStroke(1.5.dp, if (isApplied) GoldSpecular else MaterialTheme.colorScheme.outline),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.Star,
+                                            contentDescription = null,
+                                            tint = PremiumGold,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = if (isArabic) preset.titleAr else preset.titleEn,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isApplied) GoldSpecular else PureWhite,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Text(
+                                        text = if (isArabic) preset.subtitleAr else preset.subtitleEn,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isApplied) PremiumGoldLight else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isApplied) PremiumGold else EmeraldMidnight
+                                    ) {
+                                        Text(
+                                            text = if (isApplied) {
+                                                if (isArabic) "تم تفعيل الخطة ✓" else "Plan Active ✓"
+                                            } else {
+                                                if (isArabic) "تفعيل هذه الخطة" else "Apply Plan"
+                                            },
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (isApplied) EmeraldMidnight else GoldSpecular,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             items(items, key = { it.id }) { item ->
                 ScheduleTimelineCard(
                     item = item,
@@ -204,6 +357,42 @@ fun DailyPlanScreen(
                 )
             }
         }
+    }
+
+    if (showCityDialog) {
+        AlertDialog(
+            onDismissRequest = { showCityDialog = false },
+            title = { Text(if (isArabic) "اختر مدينتك لتحديث أوقات الخطة" else "Select Your City for Plan Times") },
+            text = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PrayerTimeCalculator.cityPresets.take(14).forEach { preset ->
+                        FilterChip(
+                            selected = bundle.localState.prayerSettings.cityName.equals(preset.nameEn, ignoreCase = true),
+                            onClick = {
+                                onSelectCity(preset)
+                                showCityDialog = false
+                            },
+                            modifier = Modifier.height(48.dp),
+                            label = { Text(if (isArabic) preset.nameAr else preset.nameEn, style = MaterialTheme.typography.labelLarge) }
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCityDialog = false
+                    onOpenPrayerTimes()
+                }) {
+                    Text(if (isArabic) "GPS والمؤذن" else "GPS & Muezzin")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCityDialog = false }) { Text(strings.cancel) }
+            }
+        )
     }
 
     if (editingItem != null) {
@@ -280,112 +469,231 @@ fun MonthlyCalendarScreen(
     onUpdateOffsetAndLength: (Int, Int) -> Unit,
     onBack: () -> Unit
 ) {
-    val lang = bundle.localState.language
-    val isArabic = lang == AppLanguage.AR
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val isArabic = bundle.localState.language == AppLanguage.AR
+    val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
     val totalDays = bundle.localState.profile.ramadanDaysCount.toInt().coerceIn(29, 30)
     val offset = bundle.localState.profile.ramadanStartOffset.toInt()
+    val hijriYear = bundle.countdown.hijriDate.year
+    var inspectedDay by remember(bundle.countdown.ramadanDay) {
+        mutableIntStateOf(bundle.countdown.ramadanDay.coerceIn(1, totalDays))
+    }
+
     val startCal = remember(offset) {
         HijriCalendarService.findNextRamadanStart(Calendar.getInstance(), offset)
     }
+    val inspectedCal = remember(startCal, inspectedDay) {
+        HijriCalendarService.ramadanDayGregorianDate(startCal, inspectedDay)
+    }
+    val dayPrayers = remember(bundle.localState.prayerSettings, inspectedCal) {
+        PrayerTimeCalculator.calculate(bundle.localState.prayerSettings, inspectedCal)
+    }
+    val suhoorStr = PrayerTimeCalculator.formatMinutes((dayPrayers.fajrMinutes - 10).coerceAtLeast(10), isArabic)
+    val iftarStr = PrayerTimeCalculator.formatMinutes(dayPrayers.maghribMinutes, isArabic)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = strings.monthlyCalendarTitle,
-            subtitle = if (isArabic) "$totalDays يوماً" else "$totalDays Days",
-            onBack = onBack
-        )
+    val weekHeaders = if (isArabic) {
+        listOf("السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة")
+    } else {
+        listOf("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri")
+    }
 
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = if (isArabic) "ضبط بداية شهر رمضان وعدد الأيام" else "Confirm Local Ramadan Start & Month Length",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(29, 30).forEach { len ->
-                                FilterChip(
-                                    selected = totalDays == len,
-                                    onClick = { onUpdateOffsetAndLength(offset, len) },
-                                    label = { Text("$len ${if (isArabic) "يوماً" else "Days"}") },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = EmeraldDeep, selectedLabelColor = PureWhite)
-                                )
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = if (isArabic) "إمساكية رمضان" else "Ramadan Imsakiya",
+                subtitle = if (isArabic) "$totalDays يوماً • ${bundle.localState.profile.city}" else "$totalDays Days • ${bundle.localState.prayerSettings.cityName}",
+                onBack = onBack
+            )
+
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Month Gold Pill Header matching Screen 06
+                item {
+                    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    onUpdateOffsetAndLength((offset - 1).coerceIn(-2, 2), totalDays)
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Text("‹", style = MaterialTheme.typography.headlineMedium, color = DarkText, fontWeight = FontWeight.ExtraBold)
                             }
-                            Spacer(Modifier.width(8.dp))
-                            listOf(-1, 0, 1).forEach { off ->
-                                FilterChip(
-                                    selected = offset == off,
-                                    onClick = { onUpdateOffsetAndLength(off, totalDays) },
-                                    label = { Text(if (off > 0) "+$off" else "$off") }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = if (isArabic) "رمضان $hijriYear هـ" else "Ramadan $hijriYear AH",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = DarkText,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(29, 30).forEach { len ->
+                                        Surface(
+                                            onClick = {
+                                                TactileFeedback.playTap(context, soundOn)
+                                                onUpdateOffsetAndLength(offset, len)
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            color = if (totalDays == len) EmeraldDeep else PureWhite.copy(alpha = 0.55f),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Text(
+                                                text = "$len ${if (isArabic) "يوم" else "d"}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = if (totalDays == len) GoldSpecular else DarkText,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    onUpdateOffsetAndLength((offset + 1).coerceIn(-2, 2), totalDays)
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Text("›", style = MaterialTheme.typography.headlineMedium, color = DarkText, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
                 }
-            }
 
-            item {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    maxItemsInEachRow = 3
-                ) {
-                    (1..totalDays).forEach { day ->
-                        val dayCal = HijriCalendarService.ramadanDayGregorianDate(startCal, day)
-                        val gregStr = HijriCalendarService.formatGregorianDate(dayCal, isArabic)
-                        val dayItems = bundle.schedule.filter { it.ramadanDay.toInt() == day }
-                        val done = dayItems.count { it.status == ScheduleStatus.COMPLETED.raw }
-                        val pct = if (dayItems.isEmpty()) 0 else (done * 100) / dayItems.size
-                        val isToday = day == bundle.countdown.ramadanDay
-
-                        Card(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onSelectDayAndOpenPlan(day) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = when {
-                                    isToday -> EmeraldDeep
-                                    day >= 21 -> PremiumGoldLight.copy(alpha = 0.55f)
-                                    else -> MaterialTheme.colorScheme.surface
-                                }
-                            ),
-                            border = BorderStroke(1.dp, if (isToday) PremiumGold else MaterialTheme.colorScheme.outline)
+                // 7-Column Ramadan Calendar Grid matching Screen 06
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = if (isArabic) "$day رمضان" else "Day $day",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (isToday) PremiumGold else EmeraldDeep,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = gregStr,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isToday) PureWhite else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                QuickStatusChip(
-                                    text = "$pct%",
-                                    color = if (isToday) PremiumGold else SuccessGreen
-                                )
+                                weekHeaders.forEach { hdr ->
+                                    Text(
+                                        text = hdr,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
                             }
+
+                            val rows = (1..totalDays).chunked(7)
+                            rows.forEach { week ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    for (idx in 0 until 7) {
+                                        val d = week.getOrNull(idx)
+                                        if (d == null) {
+                                            Spacer(Modifier.weight(1f))
+                                        } else {
+                                            val isSelected = d == inspectedDay
+                                            val isToday = d == bundle.countdown.ramadanDay
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(44.dp)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(
+                                                        when {
+                                                            isSelected -> PremiumGold
+                                                            isToday -> EmeraldSecondary
+                                                            else -> EmeraldMidnight.copy(alpha = 0.5f)
+                                                        }
+                                                    )
+                                                    .clickable {
+                                                        TactileFeedback.playTap(context, soundOn)
+                                                        inspectedDay = d
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = "$d",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = if (isSelected) EmeraldMidnight else PureWhite
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Today's Imsakiya Parchment Card matching Screen 06 ("مواقيت اليوم: السحور / الإفطار")
+                item {
+                    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = if (isArabic) "مواقيت يوم $inspectedDay رمضان" else "Day $inspectedDay Ramadan Times",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = DarkText,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.NightsStay, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(22.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(if (isArabic) "السحور" else "Suhoor", style = MaterialTheme.typography.titleMedium, color = DarkText, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(suhoorStr, style = MaterialTheme.typography.headlineMedium, color = EmeraldDeep, fontWeight = FontWeight.ExtraBold)
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.5.dp)
+                                        .height(52.dp)
+                                        .background(PremiumGoldDark.copy(alpha = 0.4f))
+                                )
+
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.WbTwilight, contentDescription = null, tint = PremiumGoldDark, modifier = Modifier.size(22.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(if (isArabic) "الإفطار" else "Iftar", style = MaterialTheme.typography.titleMedium, color = DarkText, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(iftarStr, style = MaterialTheme.typography.headlineMedium, color = EmeraldDeep, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+
+                            ThreeDGoldPillButton(
+                                text = if (isArabic) "فتح جدول يوم $inspectedDay رمضان" else "Open Day $inspectedDay Schedule",
+                                icon = Icons.Default.CalendarMonth,
+                                onClick = { onSelectDayAndOpenPlan(inspectedDay) },
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 52.dp
+                            )
                         }
                     }
                 }

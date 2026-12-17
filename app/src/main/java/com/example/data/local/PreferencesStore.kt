@@ -87,6 +87,9 @@ class PreferencesStore(private val context: Context) {
         val NOTIF_QURAN = booleanPreferencesKey("notif_quran")
         val NOTIF_ADHKAR = booleanPreferencesKey("notif_adhkar")
         val NOTIF_TASKS = booleanPreferencesKey("notif_tasks")
+        val NOTIF_ADHAN_SOUND = booleanPreferencesKey("notif_adhan_sound")
+        val NOTIF_SALAWAT = booleanPreferencesKey("notif_salawat")
+        val NOTIF_SALAWAT_INTERVAL = intPreferencesKey("notif_salawat_interval")
         val NOTIF_LEAD = intPreferencesKey("notif_lead")
         val QUIET_START = intPreferencesKey("quiet_start")
         val QUIET_END = intPreferencesKey("quiet_end")
@@ -166,6 +169,9 @@ class PreferencesStore(private val context: Context) {
                 quranEnabled = p[Keys.NOTIF_QURAN] ?: true,
                 adhkarEnabled = p[Keys.NOTIF_ADHKAR] ?: true,
                 tasksEnabled = p[Keys.NOTIF_TASKS] ?: true,
+                adhanSoundEnabled = p[Keys.NOTIF_ADHAN_SOUND] ?: true,
+                salawatEnabled = p[Keys.NOTIF_SALAWAT] ?: true,
+                salawatIntervalHours = (p[Keys.NOTIF_SALAWAT_INTERVAL] ?: 2).toLong().coerceIn(1L, 6L),
                 leadMinutes = (p[Keys.NOTIF_LEAD] ?: 15).toLong(),
                 quietStartHour = (p[Keys.QUIET_START] ?: 0).toLong(),
                 quietEndHour = (p[Keys.QUIET_END] ?: 3).toLong(),
@@ -260,6 +266,9 @@ class PreferencesStore(private val context: Context) {
             p[Keys.NOTIF_QURAN] = settings.quranEnabled
             p[Keys.NOTIF_ADHKAR] = settings.adhkarEnabled
             p[Keys.NOTIF_TASKS] = settings.tasksEnabled
+            p[Keys.NOTIF_ADHAN_SOUND] = settings.adhanSoundEnabled
+            p[Keys.NOTIF_SALAWAT] = settings.salawatEnabled
+            p[Keys.NOTIF_SALAWAT_INTERVAL] = settings.salawatIntervalHours.toInt().coerceIn(1, 6)
             p[Keys.NOTIF_LEAD] = settings.leadMinutes.toInt()
             p[Keys.QUIET_START] = settings.quietStartHour.toInt()
             p[Keys.QUIET_END] = settings.quietEndHour.toInt()

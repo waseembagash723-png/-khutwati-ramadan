@@ -44,6 +44,7 @@ import com.example.domain.services.NotificationScheduler
 import com.example.domain.services.PrayerTimeCalculator
 import com.example.domain.services.QuranCatalog
 import com.example.domain.services.RamadanSchedulingEngine
+import com.example.domain.services.ReadyPlanPreset
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.content
 import kotlinx.coroutines.CancellationException
@@ -209,6 +210,16 @@ class KhutwatiViewModel(
                 )
                 dao.upsertScheduleItems(items.map { it.toEntity() })
             }
+            val refreshed = prefsStore.stateFlow.first()
+            val todayCal = Calendar.getInstance()
+            val prayers = PrayerTimeCalculator.calculate(refreshed.prayerSettings, todayCal)
+            NotificationScheduler.scheduleDailyReminders(
+                appContext,
+                prayers,
+                refreshed.notificationSettings,
+                if (refreshed.language == AppLanguage.AR) refreshed.profile.city else refreshed.prayerSettings.cityName,
+                refreshed.language == AppLanguage.AR
+            )
             val existingChallenges = dao.observeChallenges().first()
             if (existingChallenges.isEmpty()) {
                 dao.upsertChallenges(defaultChallenges())
@@ -303,6 +314,36 @@ class KhutwatiViewModel(
         )
         dao.clearSchedule()
         dao.upsertScheduleItems(items.map { it.toEntity() })
+        val prayers = PrayerTimeCalculator.calculate(prayerSettings, Calendar.getInstance())
+        NotificationScheduler.scheduleDailyReminders(
+            appContext,
+            prayers,
+            prefsStore.stateFlow.first().notificationSettings,
+            if (profile.language == AppLanguage.AR.code) profile.city else prayerSettings.cityName,
+            profile.language == AppLanguage.AR.code
+        )
+    }
+
+    fun applyReadyPlan(preset: ReadyPlanPreset) {
+        viewModelScope.launch {
+            val local = prefsStore.stateFlow.first()
+            val updatedPrefs = local.preferences.copy(
+                khatmaTarget = preset.khatmaTarget.toLong(),
+                intensity = preset.intensity,
+                workStartMinutes = preset.workStartMinutes,
+                workEndMinutes = preset.workEndMinutes,
+                wakeTimeMinutes = preset.wakeTimeMinutes,
+                sleepTimeMinutes = preset.sleepTimeMinutes,
+                studyMode = preset.studyMode,
+                workFromHome = preset.workFromHome,
+                goals = preset.goals,
+                onboardingDone = true
+            )
+            val updatedQuran = local.quranProgress.copy(khatmaTarget = preset.khatmaTarget.toLong())
+            prefsStore.savePreferences(updatedPrefs, approved = true)
+            prefsStore.saveQuranProgress(updatedQuran)
+            regenerate30DayPlanInternal(local.profile, updatedPrefs, local.prayerSettings)
+        }
     }
 
     fun toggleScheduleStatus(item: DailyScheduleItem, newStatus: ScheduleStatus) {
@@ -571,7 +612,20 @@ class KhutwatiViewModel(
     fun saveNotificationSettings(settings: NotificationSettings) {
         viewModelScope.launch {
             prefsStore.saveNotificationSettings(settings)
+            val snap = bundle.value
+            val isAr = snap.localState.language == AppLanguage.AR
+            NotificationScheduler.scheduleDailyReminders(
+                appContext,
+                snap.prayerTimes,
+                settings,
+                if (isAr) snap.localState.profile.city else snap.localState.prayerSettings.cityName,
+                isAr
+            )
         }
+    }
+
+    fun playBellChime() {
+        NotificationScheduler.playBellChime(appContext)
     }
 
     fun triggerTestNotification(title: String, body: String): Boolean {
@@ -581,6 +635,26 @@ class KhutwatiViewModel(
             title,
             body,
             isPrayer = true
+        )
+    }
+
+    fun triggerSalawatNotification(): Boolean {
+        val b = bundle.value
+        val isAr = b.localState.language == AppLanguage.AR
+        return NotificationScheduler.sendSalawatReminderNow(
+            appContext,
+            isArabic = isAr,
+            withSound = b.localState.notificationSettings.adhanSoundEnabled
+        )
+    }
+
+    fun triggerDhikrNotification(): Boolean {
+        val b = bundle.value
+        val isAr = b.localState.language == AppLanguage.AR
+        return NotificationScheduler.sendDhikrReminderNow(
+            appContext,
+            isArabic = isAr,
+            withSound = b.localState.notificationSettings.adhanSoundEnabled
         )
     }
 

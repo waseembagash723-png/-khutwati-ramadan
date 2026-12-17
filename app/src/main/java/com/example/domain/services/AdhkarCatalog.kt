@@ -4,6 +4,34 @@ import com.example.domain.model.AdhkarItem
 
 object AdhkarCatalog {
     val items: List<AdhkarItem> = listOf(
+        // Salawat on the Prophet (peace and blessings be upon him)
+        AdhkarItem(
+            id = "salawat_1",
+            category = "salawat",
+            textAr = "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ.",
+            translationEn = "O Allah, send prayers, peace, and blessings upon our Prophet Muhammad ﷺ.",
+            sourceAr = "حديث شريف: مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا (مسلم)",
+            sourceEn = "Sahih Muslim — One Salawat brings ten blessings from Allah",
+            repeatCount = 10
+        ),
+        AdhkarItem(
+            id = "salawat_2",
+            category = "salawat",
+            textAr = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ.",
+            translationEn = "O Allah, send prayers upon Muhammad and the family of Muhammad as You sent prayers upon Ibrahim and the family of Ibrahim; indeed You are Praiseworthy and Glorious.",
+            sourceAr = "الصيغة الإبراهيمية — متفق عليه (البخاري ومسلم)",
+            sourceEn = "Al-Ibrahimiyyah — Sahih al-Bukhari & Muslim",
+            repeatCount = 3
+        ),
+        AdhkarItem(
+            id = "salawat_3",
+            category = "salawat",
+            textAr = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ عَبْدِكَ وَرَسُولِكَ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ تَسْلِيمًا.",
+            translationEn = "O Allah, bestow prayers and abundant peace upon Muhammad, Your servant and Messenger, the unlettered Prophet, and upon his family and companions.",
+            sourceAr = "فضل الصلاة على النبي ﷺ يوم الجمعة وفي كل حين",
+            sourceEn = "Virtue of abundant Salawat",
+            repeatCount = 10
+        ),
         // Morning
         AdhkarItem(
             id = "morning_1",

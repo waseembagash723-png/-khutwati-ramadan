@@ -6,10 +6,18 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,51 +40,61 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -87,26 +105,41 @@ import com.example.domain.model.PrayerSettings
 import com.example.domain.services.AdhkarCatalog
 import com.example.domain.services.PrayerTimeCalculator
 import com.example.domain.services.QuranCatalog
+import com.example.domain.services.TactileFeedback
 import com.example.localization.AppStrings
 import com.example.ui.DashboardUiBundle
 import com.example.ui.components.CircularProgressRing
-import com.example.ui.components.GoldPrimaryButton
-import com.example.ui.components.KhutwatiHeader
+import com.example.ui.components.EmeraldLuxuryBackdrop
+import com.example.ui.components.LuxuryTopHeader
 import com.example.ui.components.MushafReaderSection
-import com.example.ui.components.QuickStatusChip
 import com.example.ui.components.SponsoredAdCard
+import com.example.ui.components.ThreeDEmeraldCard
+import com.example.ui.components.ThreeDGoldPillButton
+import com.example.ui.components.ThreeDParchmentCard
+import com.example.ui.theme.DarkText
 import com.example.ui.theme.EmeraldDeep
+import com.example.ui.theme.EmeraldMidnight
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GoldBevelShadow
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldDark
 import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.QuranMushafFontFamily
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.ToggleGreenTrack
 import com.google.android.gms.location.LocationServices
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
+// =========================================================================
+// SCREEN 02 — مواقيت الصلاة (3D Prayer Times + City Selector + Countdown + Toggles)
+// =========================================================================
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PrayerTimesScreen(
@@ -115,13 +148,18 @@ fun PrayerTimesScreen(
     onSelectCity: (CityPreset) -> Unit,
     onUpdateGpsLocation: (Double, Double, String) -> Unit,
     onUpdatePrayerSettings: (PrayerSettings) -> Unit,
+    onToggleAdhanSound: (Boolean) -> Unit = {},
+    onTestMuezzinBell: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val isArabic = bundle.localState.language == AppLanguage.AR
+    val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
     val settings = bundle.localState.prayerSettings
     val prayers = bundle.prayerTimes
+    val cd = bundle.countdown
     var gpsStatus by remember { mutableStateOf<String?>(null) }
+    var showCityPicker by remember { mutableStateOf(false) }
 
     @SuppressLint("MissingPermission")
     fun fetchGps() {
@@ -159,212 +197,359 @@ fun PrayerTimesScreen(
         Triple(strings.isha, prayers.ishaMinutes, Icons.Default.NightsStay)
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = strings.prayerTimesTitle,
-            subtitle = if (isArabic) bundle.localState.profile.city else settings.cityName,
-            onBack = onBack
-        )
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = strings.prayerTimesTitle,
+                subtitle = if (isArabic) prayers.methodNameAr else prayers.methodNameEn,
+                onBack = onBack
+            )
 
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Mosque banner hero matching Mockup 1 left phone
-            item {
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = EmeraldDeep),
-                    border = BorderStroke(1.dp, PremiumGold)
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
-                        Image(
-                            painter = painterResource(R.drawable.img_mosque_banner),
-                            contentDescription = strings.prayerTimesTitle,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                            alpha = 0.45f
-                        )
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = PremiumGold)
-                                Spacer(Modifier.width(6.dp))
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Hero Mosque Banner + 3D Gold City Pill matching Screen 02
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
+                        Box(modifier = Modifier.fillMaxWidth().height(126.dp)) {
+                            Image(
+                                painter = painterResource(R.drawable.img_mosque_banner),
+                                contentDescription = strings.prayerTimesTitle,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                                alpha = 0.42f
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text(
-                                    text = if (isArabic) bundle.localState.profile.city else settings.cityName,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = PureWhite,
+                                    text = strings.prayerTimesTitle,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = GoldSpecular,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                ThreeDParchmentCard(
+                                    onClick = { showCityPicker = true },
+                                    cornerRadius = 50.dp
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(22.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = if (isArabic) bundle.localState.profile.city else settings.cityName,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = DarkText,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(26.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Emerald & Gold 6 Prayer Timetable Rows matching Screen 02
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            prayerRows.forEach { (name, mins, icon) ->
+                                val isNext = name == (if (isArabic) cd.nextPrayerNameAr else cd.nextPrayerNameEn)
+                                val isMaghrib = name == strings.maghrib
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = when {
+                                        isNext -> PremiumGold
+                                        isMaghrib -> EmeraldSecondary
+                                        else -> EmeraldMidnight.copy(alpha = 0.52f)
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isNext) GoldSpecular else PremiumGold.copy(alpha = 0.25f)
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = name,
+                                                tint = if (isNext) EmeraldMidnight else GoldSpecular,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                text = name,
+                                                style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isNext) EmeraldMidnight else PureWhite
+                                            )
+                                        }
+                                        Text(
+                                            text = PrayerTimeCalculator.formatMinutes(mins, isArabic),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = if (isNext) EmeraldMidnight else GoldSpecular
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3D Gold Countdown Box matching Screen 02 ("13:16 متبقي على الظهر")
+                item {
+                    ThreeDParchmentCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cd.nextPrayerCountdown,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = DarkText,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = if (isArabic) "متبقي على صلاة ${cd.nextPrayerNameAr}" else "Remaining until ${cd.nextPrayerNameEn}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = EmeraldDeep,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            Text(
-                                text = if (isArabic) prayers.methodNameAr else prayers.methodNameEn,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = PremiumGoldLight
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldDeep),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Schedule, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(28.dp))
+                            }
                         }
                     }
                 }
-            }
 
-            // GPS Button
-            item {
-                OutlinedButton(
-                    onClick = {
-                        val granted = ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        ) == PackageManager.PERMISSION_GRANTED
-                        if (granted) fetchGps() else permLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("gps_location_button"),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = null, tint = EmeraldDeep)
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.useGpsLocation)
-                }
-                if (gpsStatus != null) {
-                    Text(gpsStatus!!, style = MaterialTheme.typography.bodySmall, color = EmeraldSecondary, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-
-            // 6 Prayer Time Rows (with Maghrib golden gradient highlight matching mockups)
-            items(prayerRows) { (name, mins, icon) ->
-                val isMaghrib = name == strings.maghrib
-                val isNext = name == (if (isArabic) bundle.countdown.nextPrayerNameAr else bundle.countdown.nextPrayerNameEn)
-                val rowBg = when {
-                    isMaghrib -> Brush.horizontalGradient(listOf(PremiumGoldLight, PremiumGold))
-                    isNext -> Brush.horizontalGradient(listOf(EmeraldDeep, EmeraldSecondary))
-                    else -> Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface))
-                }
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    border = BorderStroke(1.dp, if (isMaghrib || isNext) PremiumGold else MaterialTheme.colorScheme.outline)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(rowBg)
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                icon,
-                                contentDescription = name,
-                                tint = when {
-                                    isMaghrib -> EmeraldDeep
-                                    isNext -> PremiumGold
-                                    else -> PremiumGoldDark
+                // Two Emerald/Gold Switch Rows matching Screen 02 ("إشعار الأذان" & "إشعار المواقيت")
+                item {
+                    val notifCfg = bundle.localState.notificationSettings
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = if (isArabic) "إشعار الأذان والجرس" else "Adhan Sound & Bell",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isNext && !isMaghrib) PureWhite else EmeraldDeep
-                            )
-                        }
-                        Text(
-                            text = PrayerTimeCalculator.formatMinutes(mins, isArabic),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isNext && !isMaghrib) PremiumGold else EmeraldDeep
-                        )
-                    }
-                }
-            }
-
-            // City Presets
-            item {
-                Text(strings.cityLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PrayerTimeCalculator.cityPresets.forEach { preset ->
-                        FilterChip(
-                            selected = settings.cityName.equals(preset.nameEn, ignoreCase = true),
-                            onClick = { onSelectCity(preset) },
-                            label = { Text(if (isArabic) preset.nameAr else preset.nameEn) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EmeraldDeep,
-                                selectedLabelColor = PureWhite
-                            )
-                        )
-                    }
-                }
-            }
-
-            // Calculation Method & Asr Juristic & Offsets
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(strings.calculationMethod, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            PrayerTimeCalculator.methods.forEach { m ->
-                                FilterChip(
-                                    selected = settings.method == m.code,
-                                    onClick = { onUpdatePrayerSettings(settings.copy(method = m.code)) },
-                                    label = { Text(if (isArabic) m.nameAr else m.nameEn) }
+                                Switch(
+                                    checked = notifCfg.adhanSoundEnabled,
+                                    onCheckedChange = {
+                                        TactileFeedback.playTap(context, it)
+                                        onToggleAdhanSound(it)
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = PureWhite,
+                                        checkedTrackColor = ToggleGreenTrack
+                                    )
                                 )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = settings.asrJuristic == "shafi",
-                                onClick = { onUpdatePrayerSettings(settings.copy(asrJuristic = "shafi")) },
-                                label = { Text(if (isArabic) "العصر: شافعي" else "Asr: Shafi") }
-                            )
-                            FilterChip(
-                                selected = settings.asrJuristic == "hanafi",
-                                onClick = { onUpdatePrayerSettings(settings.copy(asrJuristic = "hanafi")) },
-                                label = { Text(if (isArabic) "العصر: حنفي" else "Asr: Hanafi") }
-                            )
-                        }
-                        OffsetStepperRow(
-                            label = "${strings.fajr} (${if (isArabic) "تعديل الدقائق" else "Offset"})",
-                            value = settings.fajrOffset.toInt()
-                        ) { delta ->
-                            onUpdatePrayerSettings(settings.copy(fajrOffset = (settings.fajrOffset + delta).coerceIn(-30L, 30L)))
-                        }
-                        OffsetStepperRow(
-                            label = "${strings.maghrib} (${if (isArabic) "تعديل الدقائق" else "Offset"})",
-                            value = settings.maghribOffset.toInt()
-                        ) { delta ->
-                            onUpdatePrayerSettings(settings.copy(maghribOffset = (settings.maghribOffset + delta).coerceIn(-30L, 30L)))
+
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Schedule, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = if (isArabic) "إشعار المواقيت" else "Prayer Time Alerts",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Switch(
+                                    checked = notifCfg.prayersEnabled,
+                                    onCheckedChange = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        onToggleAdhanSound(it)
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = PureWhite,
+                                        checkedTrackColor = ToggleGreenTrack
+                                    )
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            item {
-                SponsoredAdCard(
-                    placementKey = "prayer_times_footer",
-                    isOnline = bundle.isOnline,
-                    isArabic = isArabic
-                )
+                // Test Muezzin Bell + GPS Location Button
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "اختبار صوت الجرس والمؤذن الآن" else "Test Muezzin Bell Now",
+                            icon = Icons.Default.NotificationsActive,
+                            onClick = onTestMuezzinBell,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        ThreeDEmeraldCard(
+                            onClick = {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) fetchGps() else permLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("gps_location_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.MyLocation, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(strings.useGpsLocation, style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        if (gpsStatus != null) {
+                            Text(gpsStatus!!, style = MaterialTheme.typography.bodyMedium, color = GoldSpecular)
+                        }
+                    }
+                }
+
+                // Calculation Settings Card
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(strings.calculationMethod, style = MaterialTheme.typography.titleMedium, color = GoldSpecular, fontWeight = FontWeight.Bold)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                PrayerTimeCalculator.methods.forEach { m ->
+                                    FilterChip(
+                                        selected = settings.method == m.code,
+                                        onClick = { onUpdatePrayerSettings(settings.copy(method = m.code)) },
+                                        label = { Text(if (isArabic) m.nameAr else m.nameEn) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = PremiumGold,
+                                            selectedLabelColor = EmeraldMidnight,
+                                            labelColor = PureWhite
+                                        )
+                                    )
+                                }
+                            }
+                            OffsetStepperRow(
+                                label = "${strings.fajr} (${if (isArabic) "تعديل الدقائق" else "Offset"})",
+                                value = settings.fajrOffset.toInt()
+                            ) { delta ->
+                                onUpdatePrayerSettings(settings.copy(fajrOffset = (settings.fajrOffset + delta).coerceIn(-30L, 30L)))
+                            }
+                            OffsetStepperRow(
+                                label = "${strings.maghrib} (${if (isArabic) "تعديل الدقائق" else "Offset"})",
+                                value = settings.maghribOffset.toInt()
+                            ) { delta ->
+                                onUpdatePrayerSettings(settings.copy(maghribOffset = (settings.maghribOffset + delta).coerceIn(-30L, 30L)))
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    SponsoredAdCard(
+                        placementKey = "prayer_times_footer",
+                        isOnline = bundle.isOnline,
+                        isArabic = isArabic
+                    )
+                }
             }
         }
+    }
+
+    if (showCityPicker) {
+        AlertDialog(
+            onDismissRequest = { showCityPicker = false },
+            title = { Text(strings.cityLabel, fontWeight = FontWeight.Bold) },
+            text = {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(PrayerTimeCalculator.cityPresets) { preset ->
+                        val selected = settings.cityName.equals(preset.nameEn, ignoreCase = true)
+                        Surface(
+                            onClick = {
+                                TactileFeedback.playTap(context, soundOn)
+                                onSelectCity(preset)
+                                showCityPicker = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) EmeraldDeep else EmeraldSecondary.copy(alpha = 0.25f),
+                            border = BorderStroke(1.dp, if (selected) PremiumGold else Color.Transparent),
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = if (isArabic) "${preset.nameAr} — ${preset.countryAr}" else "${preset.nameEn}, ${preset.countryEn}",
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) GoldSpecular else PureWhite
+                                )
+                                if (selected) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = GoldSpecular)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCityPicker = false }) { Text(strings.cancel) }
+            }
+        )
     }
 }
 
@@ -375,15 +560,34 @@ private fun OffsetStepperRow(label: String, value: Int, onDelta: (Int) -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { onDelta(-1) }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("-1m") }
-            Text(" $value m ", fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = { onDelta(1) }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("+1m") }
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = PureWhite)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(
+                onClick = { onDelta(-1) },
+                shape = RoundedCornerShape(10.dp),
+                color = EmeraldMidnight,
+                border = BorderStroke(1.dp, PremiumGold),
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
+                Text("-1m", color = GoldSpecular, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontWeight = FontWeight.Bold)
+            }
+            Text(" $value m ", fontWeight = FontWeight.Bold, color = GoldSpecular)
+            Surface(
+                onClick = { onDelta(1) },
+                shape = RoundedCornerShape(10.dp),
+                color = EmeraldMidnight,
+                border = BorderStroke(1.dp, PremiumGold),
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
+                Text("+1m", color = GoldSpecular, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
 
+// =========================================================================
+// SCREEN 03 — القرآن الكريم (Index: السور / الأجزاء / الأحزاب + Full 604-Page Reader)
+// =========================================================================
 @Composable
 fun QuranHubScreen(
     bundle: DashboardUiBundle,
@@ -395,96 +599,94 @@ fun QuranHubScreen(
     onUpdateKhatmaTarget: (Int) -> Unit,
     onBack: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val isArabic = bundle.localState.language == AppLanguage.AR
+    val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
     val quran = bundle.localState.quranProgress
     val currentPage = quran.currentPage.toInt().coerceIn(1, 604)
     val currentSurah = QuranCatalog.surahByPage(currentPage)
-    val currentJuz = QuranCatalog.juzForPage(currentPage)
     val targetPages = (604 * quran.khatmaTarget.toInt()).coerceAtLeast(604)
     val pct = ((quran.totalPagesRead.toFloat() / targetPages.toFloat()) * 100f).toInt().coerceIn(0, 100)
     val remaining = (targetPages - quran.totalPagesRead.toInt()).coerceAtLeast(0)
     val dailyTarget = ceil(targetPages / 30.0).toInt()
 
-    var activeTab by remember { mutableIntStateOf(0) } // 0=Reader, 1=Surahs, 2=Juz, 3=Bookmarks
+    // 0 = Surahs (matching Screen 03!), 1 = Juz, 2 = Hizb (60), 3 = Bookmarks, 4 = Active 604-Page Reader
+    var activeTab by remember { mutableIntStateOf(0) }
     var showBookmarkDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = strings.quranCardTitle,
-            subtitle = "${if (isArabic) currentSurah.nameAr else currentSurah.nameEn} • ${if (isArabic) "صفحة" else "Page"} $currentPage/604",
-            onBack = onBack
-        )
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = strings.quranCardTitle,
+                subtitle = "${if (isArabic) currentSurah.nameAr else currentSurah.nameEn} • ${if (isArabic) "صفحة" else "Page"} $currentPage/604",
+                onBack = if (activeTab == 4) {
+                    {
+                        TactileFeedback.playTap(context, soundOn)
+                        activeTab = 0
+                    }
+                } else onBack,
+                trailingAction = {
+                    IconButton(
+                        onClick = { showBookmarkDialog = true },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(Icons.Default.Bookmark, contentDescription = strings.addBookmark, tint = GoldSpecular, modifier = Modifier.size(26.dp))
+                    }
+                }
+            )
 
-        TabRow(selectedTabIndex = activeTab, containerColor = MaterialTheme.colorScheme.surface) {
-            listOf(
-                strings.quranReaderTitle,
-                strings.surahsTab,
-                strings.juzTab,
-                strings.bookmarksTab
-            ).forEachIndexed { idx, title ->
-                Tab(
-                    selected = activeTab == idx,
-                    onClick = { activeTab = idx },
-                    text = { Text(title, maxLines = 1, fontSize = 12.sp) }
-                )
-            }
-        }
-
-        when (activeTab) {
-            0 -> {
+            if (activeTab == 4) {
+                // Full 604-Page Real Uthmani Mushaf Reader Mode
                 LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Khatma Progress Card matching Mockup 2 Top Right Phone
                     item {
-                        Card(
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    CircularProgressRing(
-                                        progress = pct / 100f,
-                                        centerText = "$pct%",
-                                        subLabel = strings.khatmaProgressLabel
-                                    )
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text("${strings.pagesReadLabel}: ${quran.totalPagesRead}", fontWeight = FontWeight.Bold)
-                                        Text("${strings.pagesRemainingLabel}: $remaining", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("${if (isArabic) "هدف اليوم" else "Daily"}: $dailyTarget ${if (isArabic) "صفحة" else "p"}", color = EmeraldSecondary)
-                                    }
-                                    Image(
-                                        painter = painterResource(R.drawable.img_quran_rehal),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp))
-                                    )
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "العودة إلى فهرس السور والأجزاء والأحزاب" else "Back to Surahs, Juz & Hizb Index",
+                            icon = Icons.Default.MenuBook,
+                            onClick = { activeTab = 0 },
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 50.dp
+                        )
+                    }
+                    item {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CircularProgressRing(
+                                    progress = pct / 100f,
+                                    centerText = "$pct%",
+                                    subLabel = strings.khatmaProgressLabel
+                                )
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("${strings.pagesReadLabel}: ${quran.totalPagesRead}", fontWeight = FontWeight.Bold, color = PureWhite)
+                                    Text("${strings.pagesRemainingLabel}: $remaining", color = PremiumGoldLight)
+                                    Text("${if (isArabic) "هدف اليوم" else "Daily"}: $dailyTarget ${if (isArabic) "صفحة" else "p"}", color = GoldSpecular)
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     listOf(1, 2, 3).forEach { k ->
                                         FilterChip(
                                             selected = quran.khatmaTarget.toInt() == k,
                                             onClick = { onUpdateKhatmaTarget(k) },
-                                            label = { Text("$k ${if (isArabic) "ختمة" else "Khatma"}") },
-                                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = EmeraldDeep, selectedLabelColor = PureWhite)
+                                            label = { Text("${k}x") },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = PremiumGold,
+                                                selectedLabelColor = EmeraldMidnight,
+                                                labelColor = PureWhite
+                                            )
                                         )
                                     }
                                 }
                             }
                         }
                     }
-
-                    // Real 604-Page Interactive Mushaf Reader
                     item {
                         MushafReaderSection(
                             currentPage = currentPage,
@@ -492,6 +694,7 @@ fun QuranHubScreen(
                             isDarkMode = bundle.localState.darkMode,
                             onPageChanged = { newPage -> onJumpToPage(newPage) },
                             onMarkPageRead = { page ->
+                                TactileFeedback.playBeadClick(context, soundOn)
                                 onLogPagesRead(1, (page + 1).coerceAtMost(604))
                             },
                             onBookmarkPage = { page ->
@@ -500,7 +703,6 @@ fun QuranHubScreen(
                             }
                         )
                     }
-
                     item {
                         SponsoredAdCard(
                             placementKey = "quran_footer",
@@ -509,100 +711,296 @@ fun QuranHubScreen(
                         )
                     }
                 }
-            }
-            1 -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(QuranCatalog.allSurahs, key = { it.number }) { surah ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                onJumpToPage(surah.startPage)
-                                activeTab = 0
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
+            } else {
+                // Index Mode matching Screen 03 (Ornate Rehal Hero, Segmented Gold Tabs, Numbered Surah/Juz/Hizb List, Continue Reading Button)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Ornate Rehal Header Banner
+                    ThreeDEmeraldCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        cornerRadius = 22.dp
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth().height(104.dp)) {
+                            Image(
+                                painter = painterResource(R.drawable.img_quran_rehal),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                                alpha = 0.45f
+                            )
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(shape = CircleShape, color = EmeraldDeep, modifier = Modifier.size(34.dp)) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text("${surah.number}", color = PremiumGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Column {
+                                    Text(
+                                        text = if (isArabic) "تقدّم الختمة: $pct%" else "Khatma Progress: $pct%",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = if (isArabic) "وصلت إلى ${currentSurah.nameAr} • ص $currentPage" else "At ${currentSurah.nameEn} • Page $currentPage",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Surface(shape = CircleShape, color = EmeraldDeep, border = BorderStroke(1.5.dp, GoldSpecular)) {
+                                    Text(
+                                        text = "$currentPage",
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Segmented Tabs matching Screen 03 ("السور", "الأجزاء", "الأحزاب", "المفضلة")
+                    val tabItems = listOf(
+                        if (isArabic) "السور" else "Surahs",
+                        if (isArabic) "الأجزاء" else "Juz",
+                        if (isArabic) "الأحزاب" else "Hizb",
+                        if (isArabic) "المفضلة" else "Saved"
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        tabItems.forEachIndexed { idx, label ->
+                            val selected = activeTab == idx
+                            Surface(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    activeTab = idx
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize(),
+                                shape = RoundedCornerShape(50),
+                                color = if (selected) PremiumGold else EmeraldDeep,
+                                border = BorderStroke(1.2.dp, if (selected) GoldSpecular else PremiumGold.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = label,
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (selected) EmeraldMidnight else PureWhite,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        when (activeTab) {
+                            0 -> {
+                                items(QuranCatalog.allSurahs, key = { it.number }) { surah ->
+                                    ThreeDEmeraldCard(
+                                        onClick = {
+                                            onJumpToPage(surah.startPage)
+                                            activeTab = 4
+                                        },
+                                        cornerRadius = 16.dp
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(38.dp)
+                                                        .clip(CircleShape)
+                                                        .background(SuccessGreen)
+                                                        .border(1.2.dp, GoldSpecular, CircleShape),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "${surah.number}",
+                                                        color = PureWhite,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontSize = 13.sp
+                                                    )
+                                                }
+                                                Spacer(Modifier.width(12.dp))
+                                                Column {
+                                                    Text(
+                                                        text = if (isArabic) surah.nameAr else "${surah.nameEn} (${surah.nameAr})",
+                                                        style = MaterialTheme.typography.titleLarge,
+                                                        color = PureWhite,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Text(
+                                                        text = "${surah.ayahCount} ${if (isArabic) "آية" else "Ayahs"} • ${if (isArabic) "ص" else "p."} ${surah.startPage}",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = PremiumGoldLight
+                                                    )
+                                                }
+                                            }
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                contentDescription = null,
+                                                tint = GoldSpecular,
+                                                modifier = Modifier.size(26.dp)
+                                            )
                                         }
                                     }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column {
-                                        Text("${surah.nameAr} • ${surah.nameEn}", fontWeight = FontWeight.Bold)
-                                        Text("${surah.ayahCount} ${if (isArabic) "آية" else "Ayahs"} • ${if (isArabic) "صفحة" else "p."} ${surah.startPage}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            1 -> {
+                                items(QuranCatalog.juzStartPages, key = { it.first }) { (juz, startPage) ->
+                                    ThreeDEmeraldCard(
+                                        onClick = {
+                                            onJumpToPage(startPage)
+                                            activeTab = 4
+                                        },
+                                        cornerRadius = 16.dp
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(36.dp)
+                                                        .clip(CircleShape)
+                                                        .background(SuccessGreen)
+                                                        .border(1.dp, GoldSpecular, CircleShape),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text("$juz", color = PureWhite, fontWeight = FontWeight.Bold)
+                                                }
+                                                Spacer(Modifier.width(12.dp))
+                                                Text(
+                                                    text = if (isArabic) "الجزء $juz" else "Juz $juz",
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = PureWhite,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            Text(
+                                                text = "${if (isArabic) "صفحة" else "Page"} $startPage",
+                                                color = GoldSpecular,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
                                 }
-                                QuickStatusChip(if (surah.isMakki) "Makki" else "Madani")
+                            }
+                            2 -> {
+                                val hizbList = (1..60).map { h ->
+                                    val approxPage = (((h - 1) * 604) / 60 + 1).coerceIn(1, 604)
+                                    h to approxPage
+                                }
+                                items(hizbList, key = { it.first }) { (hizb, page) ->
+                                    ThreeDEmeraldCard(
+                                        onClick = {
+                                            onJumpToPage(page)
+                                            activeTab = 4
+                                        },
+                                        cornerRadius = 16.dp
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = if (isArabic) "الحزب $hizb" else "Hizb $hizb",
+                                                style = MaterialTheme.typography.titleLarge,
+                                                color = PureWhite,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "${if (isArabic) "صفحة" else "Page"} $page",
+                                                color = GoldSpecular,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            3 -> {
+                                if (bundle.bookmarks.isEmpty()) {
+                                    item {
+                                        ThreeDParchmentCard(modifier = Modifier.fillMaxWidth()) {
+                                            Text(
+                                                text = if (isArabic) "لا توجد علامات مرجعية محفوظة بعد. افتح أي صفحة واضغط أيقونة العلامة لحفظها." else "No bookmarks yet. Open any page and tap the bookmark icon.",
+                                                color = DarkText,
+                                                modifier = Modifier.padding(18.dp),
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    items(bundle.bookmarks, key = { it.id }) { bm ->
+                                        ThreeDEmeraldCard(
+                                            onClick = {
+                                                onJumpToPage(bm.page.toInt())
+                                                activeTab = 4
+                                            },
+                                            cornerRadius = 16.dp
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(14.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Icon(Icons.Default.Bookmark, contentDescription = null, tint = GoldSpecular)
+                                                    Spacer(Modifier.width(10.dp))
+                                                    Column {
+                                                        Text(bm.label, fontWeight = FontWeight.Bold, color = PureWhite)
+                                                        Text("${if (isArabic) "صفحة" else "Page"} ${bm.page}", style = MaterialTheme.typography.bodySmall, color = PremiumGoldLight)
+                                                    }
+                                                }
+                                                IconButton(onClick = { onDeleteBookmark(bm.id) }) {
+                                                    Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
-            2 -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(QuranCatalog.juzStartPages, key = { it.first }) { (juz, startPage) ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                onJumpToPage(startPage)
-                                activeTab = 0
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (isArabic) "الجزء $juz" else "Juz $juz",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "${if (isArabic) "يبدأ من صفحة" else "Starts at Page"} $startPage",
-                                    color = EmeraldSecondary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            3 -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(bundle.bookmarks, key = { it.id }) { bm ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                onJumpToPage(bm.page.toInt())
-                                activeTab = 0
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Bookmark, contentDescription = null, tint = PremiumGoldDark)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column {
-                                        Text(bm.label, fontWeight = FontWeight.Bold)
-                                        Text("${if (isArabic) "صفحة" else "Page"} ${bm.page}", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                                IconButton(onClick = { onDeleteBookmark(bm.id) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
-                                }
-                            }
-                        }
+
+                    // Bottom 3D Gold Button matching Screen 03 ("متابعة القراءة")
+                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        ThreeDGoldPillButton(
+                            text = if (isArabic) "متابعة القراءة (ص $currentPage)" else "Continue Reading (Page $currentPage)",
+                            icon = Icons.Default.MenuBook,
+                            onClick = { activeTab = 4 },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("continue_quran_button")
+                        )
                     }
                 }
             }
@@ -610,7 +1008,7 @@ fun QuranHubScreen(
     }
 
     if (showBookmarkDialog) {
-        var label by remember { mutableStateOf("${currentSurah.nameEn} - p.$currentPage") }
+        var label by remember { mutableStateOf("${currentSurah.nameAr} - ص $currentPage") }
         AlertDialog(
             onDismissRequest = { showBookmarkDialog = false },
             title = { Text(strings.addBookmark) },
@@ -635,6 +1033,9 @@ fun QuranHubScreen(
     }
 }
 
+// =========================================================================
+// SCREEN 04 — الأذكار والأدعية (Warm Parchment Card + - / + Counter + Favorites)
+// =========================================================================
 @Composable
 fun AdhkarAndTasbeehScreen(
     bundle: DashboardUiBundle,
@@ -642,179 +1043,587 @@ fun AdhkarAndTasbeehScreen(
     onToggleAdhkar: (String) -> Unit,
     onIncrementTasbeeh: () -> Unit,
     onResetTasbeeh: () -> Unit,
-    onBack: () -> Unit
+    onSendSalawatTest: () -> Unit = {},
+    onOpenElectronicTasbeeh: () -> Unit = {},
+    onBack: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val isArabic = bundle.localState.language == AppLanguage.AR
-    var tab by remember { mutableIntStateOf(0) } // 0=Adhkar, 1=Tasbeeh
+    val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
+
     var selectedCategory by remember { mutableStateOf("morning") }
-    var tasbeehTarget by remember { mutableIntStateOf(33) }
-    var selectedPhraseIndex by remember { mutableIntStateOf(0) }
+    var currentIndex by remember { mutableIntStateOf(0) }
+    val itemCounters = remember { mutableStateMapOf<String, Int>() }
 
     val categories = listOf(
         "morning" to strings.morningAdhkar,
         "evening" to strings.eveningAdhkar,
+        "salawat" to (if (isArabic) "الصلاة على النبي ﷺ" else "Salawat ﷺ"),
         "after_prayer" to strings.afterPrayerAdhkar,
         "sleeping" to strings.sleepingAdhkar,
-        "ramadan" to strings.ramadanDua,
-        "general" to strings.generalDua
-    )
-    val dhikrPhrases = listOf(
-        "سُبْحَانَ اللَّهِ" to "SubhanAllah",
-        "الْحَمْدُ لِلَّهِ" to "Alhamdulillah",
-        "اللَّهُ أَكْبَرُ" to "Allahu Akbar",
-        "أَسْتَغْفِرُ اللَّهَ" to "Astaghfirullah",
-        "لَا إِلَٰهَ إِلَّا اللَّهُ" to "La ilaha illAllah"
+        "ramadan" to strings.ramadanDua
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = strings.adhkarTitle,
-            subtitle = strings.tasbeehTitle,
-            onBack = onBack
-        )
+    val filtered = remember(selectedCategory) {
+        AdhkarCatalog.items.filter { it.category == selectedCategory }
+    }
+    val safeIndex = currentIndex.coerceIn(0, (filtered.size - 1).coerceAtLeast(0))
+    val activeDhikr = filtered.getOrNull(safeIndex)
+    val completedIds = bundle.localState.adhkarProgress.completedIds
 
-        TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(strings.adhkarTitle) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(strings.tasbeehTitle) })
-        }
-
-        if (tab == 0) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(categories) { (key, label) ->
-                    FilterChip(
-                        selected = selectedCategory == key,
-                        onClick = { selectedCategory = key },
-                        label = { Text(label, fontWeight = if (selectedCategory == key) FontWeight.Bold else FontWeight.Medium) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PremiumGold,
-                            selectedLabelColor = EmeraldDeep
-                        )
-                    )
-                }
-            }
-
-            val items = AdhkarCatalog.items.filter { it.category == selectedCategory }
-            val completedIds = bundle.localState.adhkarProgress.completedIds
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(items, key = { it.id }) { item ->
-                    val done = item.id in completedIds
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (done) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            else MaterialTheme.colorScheme.surface
-                        ),
-                        border = BorderStroke(1.dp, if (done) SuccessGreen else MaterialTheme.colorScheme.outline)
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = if (isArabic) "الأذكار والأدعية" else "Adhkar & Duas",
+                subtitle = if (isArabic) "اختر الذكر وتابع التكرار بكل سهولة" else "Organized Adhkar with tactile counter",
+                onBack = onBack,
+                trailingAction = {
+                    IconButton(
+                        onClick = onSendSalawatTest,
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = item.textAr,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = EmeraldDeep
-                            )
-                            Text(
-                                text = item.translationEn,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            Icons.Default.NotificationsActive,
+                            contentDescription = "Salawat Reminder",
+                            tint = GoldSpecular,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Hero Lantern Banner matching Screen 04
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                        Box(modifier = Modifier.fillMaxWidth().height(110.dp)) {
+                            Image(
+                                painter = painterResource(R.drawable.img_ramadan_lantern),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                                alpha = 0.42f
                             )
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                QuickStatusChip(
-                                    text = "${if (isArabic) "التكرار" else "Repeat"}: ${item.repeatCount}x • ${if (isArabic) item.sourceAr else item.sourceEn}"
-                                )
-                                IconButton(onClick = { onToggleAdhkar(item.id) }) {
-                                    Icon(
-                                        Icons.Default.CheckCircle,
-                                        contentDescription = strings.markDoneBtn,
-                                        tint = if (done) SuccessGreen else MaterialTheme.colorScheme.outline
+                                Column {
+                                    Text(
+                                        text = if (isArabic) "الأذكار والأدعية" else "Daily Adhkar & Duas",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = if (isArabic) "أذكار الصباح والمساء والصلاة على النبي ﷺ" else "Morning, Evening & Salawat ﷺ",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = PureWhite
+                                    )
+                                }
+                                Surface(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        onOpenElectronicTasbeeh()
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = PremiumGold,
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text(
+                                        text = if (isArabic) "السبحة 3D" else "3D Tasbeeh",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = EmeraldMidnight,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                     )
                                 }
                             }
                         }
                     }
                 }
-            }
-        } else {
-            val count = bundle.localState.adhkarProgress.tasbeehCount.toInt()
-            val total = bundle.localState.adhkarProgress.totalTasbeeh
-            val (arPhrase, enPhrase) = dhikrPhrases[selectedPhraseIndex]
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(dhikrPhrases.indices.toList()) { idx ->
-                        val p = dhikrPhrases[idx]
-                        FilterChip(
-                            selected = selectedPhraseIndex == idx,
-                            onClick = { selectedPhraseIndex = idx },
-                            label = { Text(if (isArabic) p.first else p.second) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = EmeraldDeep, selectedLabelColor = PureWhite)
-                        )
+                // Category Chips matching Screen 04 ("أذكار الصباح" / "أذكار المساء" + Salawat)
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(categories) { (key, label) ->
+                            val selected = selectedCategory == key
+                            Surface(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    selectedCategory = key
+                                    currentIndex = 0
+                                },
+                                shape = RoundedCornerShape(50),
+                                color = if (selected) PremiumGold else EmeraldDeep,
+                                border = BorderStroke(1.2.dp, if (selected) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) EmeraldMidnight else PureWhite,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
                     }
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(arPhrase, style = MaterialTheme.typography.displayLarge, color = EmeraldDeep)
-                    Text(enPhrase, style = MaterialTheme.typography.titleMedium, color = EmeraldSecondary)
-                    Spacer(Modifier.height(20.dp))
-                    CircularProgressRing(
-                        progress = ((count % tasbeehTarget).toFloat() / tasbeehTarget.toFloat()).let { if (count > 0 && count % tasbeehTarget == 0) 1f else it },
-                        centerText = "$count",
-                        subLabel = "/ $tasbeehTarget",
-                        size = 180.dp,
-                        strokeWidth = 14.dp,
-                        activeColor = PremiumGold
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = if (isArabic) "الإجمالي: $total" else "Lifetime Total: $total",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                // Featured Parchment Dhikr Card + Stepper Counter matching Screen 04!
+                if (activeDhikr != null) {
+                    val countNow = itemCounters[activeDhikr.id] ?: activeDhikr.repeatCount
+                    val isFav = activeDhikr.id in completedIds
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        listOf(33, 99, 100).forEach { target ->
-                            FilterChip(
-                                selected = tasbeehTarget == target,
-                                onClick = { tasbeehTarget = target },
-                                label = { Text("$target") },
-                                modifier = Modifier.weight(1f)
+                    item {
+                        ThreeDParchmentCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+                            cornerRadius = 24.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            TactileFeedback.playTap(context, soundOn)
+                                            currentIndex = if (safeIndex > 0) safeIndex - 1 else (filtered.size - 1)
+                                        },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous", tint = EmeraldDeep, modifier = Modifier.size(30.dp))
+                                    }
+                                    Text(
+                                        text = "${safeIndex + 1} / ${filtered.size}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = EmeraldDeep,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            TactileFeedback.playTap(context, soundOn)
+                                            currentIndex = (safeIndex + 1) % filtered.size.coerceAtLeast(1)
+                                        },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next", tint = EmeraldDeep, modifier = Modifier.size(30.dp))
+                                    }
+                                }
+
+                                Text(
+                                    text = activeDhikr.textAr,
+                                    fontFamily = QuranMushafFontFamily,
+                                    fontSize = 25.sp,
+                                    lineHeight = 40.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DarkText,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = activeDhikr.translationEn,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = EmeraldDeep,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = if (isArabic) activeDhikr.sourceAr else activeDhikr.sourceEn,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = PremiumGoldDark,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    // Counter Control Box ("عدد التسبيح  -  33  +" + "إضافة إلى المفضلة ★") matching Screen 04
+                    item {
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = if (isArabic) "عدد التسبيح (اضغط للتكرار)" else "Dhikr Counter",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = PremiumGoldLight,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            TactileFeedback.playBeadClick(context, soundOn)
+                                            val next = (countNow - 1).coerceAtLeast(0)
+                                            itemCounters[activeDhikr.id] = next
+                                            onIncrementTasbeeh()
+                                            if (next == 0) {
+                                                TactileFeedback.playMilestoneChime(context, soundOn)
+                                                if (!isFav) onToggleAdhkar(activeDhikr.id)
+                                            }
+                                        },
+                                        shape = CircleShape,
+                                        color = PremiumGold,
+                                        border = BorderStroke(1.5.dp, GoldSpecular),
+                                        modifier = Modifier.size(54.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Remove, contentDescription = "Decrement", tint = EmeraldMidnight, modifier = Modifier.size(30.dp))
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "$countNow",
+                                        fontSize = 44.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = GoldSpecular
+                                    )
+
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            TactileFeedback.playBeadClick(context, soundOn)
+                                            itemCounters[activeDhikr.id] = countNow + 1
+                                            onIncrementTasbeeh()
+                                        },
+                                        shape = CircleShape,
+                                        color = PremiumGold,
+                                        border = BorderStroke(1.5.dp, GoldSpecular),
+                                        modifier = Modifier.size(54.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Add, contentDescription = "Increment", tint = EmeraldMidnight, modifier = Modifier.size(30.dp))
+                                        }
+                                    }
+                                }
+
+                                ThreeDGoldPillButton(
+                                    text = if (isFav) {
+                                        if (isArabic) "في المفضلة ★ (تم الحفظ)" else "Saved in Favorites ★"
+                                    } else {
+                                        if (isArabic) "إضافة إلى المفضلة ★" else "Add to Favorites ★"
+                                    },
+                                    icon = if (isFav) Icons.Default.Star else Icons.Default.StarBorder,
+                                    onClick = { onToggleAdhkar(activeDhikr.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    height = 52.dp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// =========================================================================
+// SCREEN 05 — السبحة الإلكترونية (3D Interactive Golden Rosary Beads!)
+// =========================================================================
+@Composable
+fun ElectronicTasbeehScreen(
+    bundle: DashboardUiBundle,
+    strings: AppStrings,
+    onIncrementTasbeeh: () -> Unit,
+    onResetTasbeeh: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val isArabic = bundle.localState.language == AppLanguage.AR
+    val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
+
+    val count = bundle.localState.adhkarProgress.tasbeehCount.toInt()
+    val totalLifetime = bundle.localState.adhkarProgress.totalTasbeeh
+    var tasbeehTarget by remember { mutableIntStateOf(100) }
+    var selectedPhraseIdx by remember { mutableIntStateOf(0) }
+
+    val phrases = listOf(
+        "سُبْحَانَ اللَّهِ" to "SubhanAllah",
+        "الْحَمْدُ لِلَّهِ" to "Alhamdulillah",
+        "اللَّهُ أَكْبَرُ" to "Allahu Akbar",
+        "لَا إِلَٰهَ إِلَّا اللَّهُ" to "La ilaha illAllah",
+        "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ ﷺ" to "Allahumma Salli 'ala Muhammad ﷺ",
+        "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ" to "Astaghfirullah al-Azim"
+    )
+
+    val beadCount = 33
+    val activeBeadIndex = count % beadCount
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val orbScale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "tasbeeh_orb_scale"
+    )
+
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LuxuryTopHeader(
+                title = if (isArabic) "السبحة الإلكترونية" else "Electronic Tasbeeh",
+                subtitle = if (isArabic) "الإجمالي الكلي: $totalLifetime تسبيحة" else "Lifetime Total: $totalLifetime",
+                onBack = onBack
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // 3D Interactive Rosary Beads Circle matching Screen 05!
+                item {
+                    Box(
+                        modifier = Modifier
+                            .size(276.dp)
+                            .graphicsLayer {
+                                scaleX = orbScale
+                                scaleY = orbScale
+                            }
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = androidx.compose.material3.ripple(color = GoldSpecular)
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if ((count + 1) % tasbeehTarget == 0) {
+                                    TactileFeedback.playMilestoneChime(context, soundOn)
+                                } else {
+                                    TactileFeedback.playBeadClick(context, soundOn)
+                                }
+                                onIncrementTasbeeh()
+                            }
+                            .testTag("tasbeeh_tap_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            val ringR = size.minDimension * 0.39f
+
+                            // Golden cord ring under beads
+                            drawCircle(
+                                color = PremiumGoldDark.copy(alpha = 0.7f),
+                                radius = ringR,
+                                center = Offset(cx, cy),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
+                            )
+
+                            // Inner 3D dark emerald jewel orb
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(EmeraldSecondary, EmeraldDeep, EmeraldMidnight),
+                                    center = Offset(cx, cy),
+                                    radius = ringR * 0.80f
+                                ),
+                                radius = ringR * 0.76f,
+                                center = Offset(cx, cy)
+                            )
+                            drawCircle(
+                                brush = Brush.linearGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)),
+                                radius = ringR * 0.76f,
+                                center = Offset(cx, cy),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.5f)
+                            )
+
+                            // 33 3D Golden Beads around the circle
+                            for (i in 0 until beadCount) {
+                                val angle = (2.0 * PI * i / beadCount) - PI / 2.0
+                                val bx = cx + ringR * cos(angle).toFloat()
+                                val by = cy + ringR * sin(angle).toFloat()
+                                val isActive = i == activeBeadIndex
+                                val isPassed = i < activeBeadIndex
+                                val r = if (isActive) 15.5f else 11.5f
+
+                                if (isActive) {
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(GoldSpecular.copy(alpha = 0.75f), Color.Transparent),
+                                            center = Offset(bx, by),
+                                            radius = 28f
+                                        ),
+                                        radius = 28f,
+                                        center = Offset(bx, by)
+                                    )
+                                }
+
+                                // 3D bead sphere shading
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = when {
+                                            isActive -> listOf(PureWhite, GoldSpecular, PremiumGold)
+                                            isPassed -> listOf(GoldSpecular, PremiumGold, PremiumGoldDark)
+                                            else -> listOf(PremiumGoldLight.copy(alpha = 0.6f), PremiumGoldDark, GoldBevelShadow)
+                                        },
+                                        center = Offset(bx - r * 0.3f, by - r * 0.3f),
+                                        radius = r * 1.4f
+                                    ),
+                                    radius = r,
+                                    center = Offset(bx, by)
+                                )
+                            }
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "$count",
+                                fontSize = 54.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = PureWhite
+                            )
+                            Text(
+                                text = if (isArabic) "اضغط للتسبيح" else "Tap to Count",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = GoldSpecular,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        IconButton(onClick = onResetTasbeeh) {
-                            Icon(Icons.Default.Refresh, contentDescription = strings.resetCounter)
+                    }
+                }
+
+                // 3D Gold Reset Button matching Screen 05 ("إعادة تعيين")
+                item {
+                    ThreeDGoldPillButton(
+                        text = if (isArabic) "إعادة تعيين" else "Reset Counter",
+                        icon = Icons.Default.Refresh,
+                        onClick = {
+                            TactileFeedback.playTap(context, soundOn)
+                            onResetTasbeeh()
+                        },
+                        modifier = Modifier.fillMaxWidth(0.75f),
+                        height = 52.dp
+                    )
+                }
+
+                // Suggested Adhkar Selector matching Screen 05 ("أذكار مقترحة: < سبحان الله >")
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = if (isArabic) "أذكار مقترحة" else "Suggested Adhkar",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PremiumGoldLight,
+                            fontWeight = FontWeight.Bold
+                        )
+                        ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 28.dp) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        selectedPhraseIdx = if (selectedPhraseIdx > 0) selectedPhraseIdx - 1 else phrases.lastIndex
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous", tint = GoldSpecular, modifier = Modifier.size(30.dp))
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = if (isArabic) phrases[selectedPhraseIdx].first else phrases[selectedPhraseIdx].second,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        selectedPhraseIdx = (selectedPhraseIdx + 1) % phrases.size
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next", tint = GoldSpecular, modifier = Modifier.size(30.dp))
+                                }
+                            }
                         }
                     }
-                    Button(
-                        onClick = onIncrementTasbeeh,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(64.dp)
-                            .testTag("tasbeeh_tap_button"),
-                        shape = RoundedCornerShape(32.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldDeep, contentColor = PremiumGold)
+                }
+
+                // Target Chips + Glowing Progress Bar ("33 / 100") matching Screen 05
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(if (isArabic) "سبّح" else "Tap to Count", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(33, 99, 100).forEach { target ->
+                                Surface(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        tasbeehTarget = target
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (tasbeehTarget == target) PremiumGold else EmeraldDeep,
+                                    border = BorderStroke(1.2.dp, PremiumGold),
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text(
+                                        text = "$target",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (tasbeehTarget == target) EmeraldMidnight else PureWhite,
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        val cycleVal = if (count > 0 && count % tasbeehTarget == 0) tasbeehTarget else count % tasbeehTarget
+                        LinearProgressIndicator(
+                            progress = { cycleVal.toFloat() / tasbeehTarget.toFloat() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(7.dp)),
+                            color = GoldSpecular,
+                            trackColor = EmeraldMidnight
+                        )
+                        Text(
+                            text = "$tasbeehTarget / $cycleVal",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PureWhite,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     }
                 }
             }

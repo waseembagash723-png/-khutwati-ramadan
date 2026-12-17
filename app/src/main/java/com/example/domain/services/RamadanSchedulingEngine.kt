@@ -12,7 +12,113 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
+data class ReadyPlanPreset(
+    val id: String,
+    val titleAr: String,
+    val titleEn: String,
+    val subtitleAr: String,
+    val subtitleEn: String,
+    val khatmaTarget: Int,
+    val intensity: String,
+    val workStartMinutes: Long,
+    val workEndMinutes: Long,
+    val wakeTimeMinutes: Long,
+    val sleepTimeMinutes: Long,
+    val studyMode: Boolean = false,
+    val workFromHome: Boolean = false,
+    val goals: List<String>
+)
+
 object RamadanSchedulingEngine {
+
+    val readyPlans: List<ReadyPlanPreset> = listOf(
+        ReadyPlanPreset(
+            id = "khatma_1_balanced",
+            titleAr = "خطة الختمة الواحدة المتوازنة",
+            titleEn = "Balanced 1-Khatma Plan",
+            subtitleAr = "20 صفحة يومياً موزعة حول صلوات مدينتك",
+            subtitleEn = "20 pages/day scheduled around your local prayers",
+            khatmaTarget = 1,
+            intensity = "balanced",
+            workStartMinutes = 480L,
+            workEndMinutes = 900L,
+            wakeTimeMinutes = 240L,
+            sleepTimeMinutes = 1380L,
+            goals = listOf("complete_quran_1", "maintain_prayers", "morning_evening_adhkar", "taraweeh")
+        ),
+        ReadyPlanPreset(
+            id = "employee_smart",
+            titleAr = "خطة الموظف الذكية",
+            titleEn = "Employee Smart Routine",
+            subtitleAr = "تركيز العمل صباحاً والقرآن بعد الفجر والعصر",
+            subtitleEn = "Work focus mornings, Quran after Fajr & Asr",
+            khatmaTarget = 1,
+            intensity = "balanced",
+            workStartMinutes = 480L,
+            workEndMinutes = 960L,
+            wakeTimeMinutes = 250L,
+            sleepTimeMinutes = 1380L,
+            goals = listOf("complete_quran_1", "maintain_prayers", "morning_evening_adhkar", "taraweeh")
+        ),
+        ReadyPlanPreset(
+            id = "student_study",
+            titleAr = "خطة الطالب والمذاكرة",
+            titleEn = "Student & Study Plan",
+            subtitleAr = "جلسات مذاكرة مركزة بعد الفجر ودون تعارض مع الصلاة",
+            subtitleEn = "Focused study blocks aligned with prayer times",
+            khatmaTarget = 1,
+            intensity = "balanced",
+            workStartMinutes = 510L,
+            workEndMinutes = 870L,
+            wakeTimeMinutes = 240L,
+            sleepTimeMinutes = 1365L,
+            studyMode = true,
+            goals = listOf("complete_quran_1", "maintain_prayers", "morning_evening_adhkar", "taraweeh")
+        ),
+        ReadyPlanPreset(
+            id = "khatma_2_intensive",
+            titleAr = "خطة الختمتين المكثفة",
+            titleEn = "Intensive 2-Khatma Plan",
+            subtitleAr = "41 صفحة يومياً لختم المصحف مرتين في رمضان",
+            subtitleEn = "41 pages/day to complete the Quran twice",
+            khatmaTarget = 2,
+            intensity = "intensive",
+            workStartMinutes = 540L,
+            workEndMinutes = 840L,
+            wakeTimeMinutes = 230L,
+            sleepTimeMinutes = 1390L,
+            goals = listOf("complete_quran_2", "maintain_prayers", "morning_evening_adhkar", "taraweeh", "tahajjud")
+        ),
+        ReadyPlanPreset(
+            id = "family_home",
+            titleAr = "خطة البيت وصلة الرحم",
+            titleEn = "Home & Family Plan",
+            subtitleAr = "وقت مريح للقرآن وتجهيز الإفطار وجلسة العائلة",
+            subtitleEn = "Gentle flow for Quran, Iftar prep & family time",
+            khatmaTarget = 1,
+            intensity = "light",
+            workStartMinutes = 540L,
+            workEndMinutes = 780L,
+            wakeTimeMinutes = 260L,
+            sleepTimeMinutes = 1380L,
+            workFromHome = true,
+            goals = listOf("complete_quran_1", "maintain_prayers", "morning_evening_adhkar", "family_time", "taraweeh")
+        ),
+        ReadyPlanPreset(
+            id = "qiyam_last_ten",
+            titleAr = "خطة التهجد والعشر الأواخر",
+            titleEn = "Qiyam & Last 10 Nights Focus",
+            subtitleAr = "تركيز مضاعف على قيام الليل والذكر والقرآن",
+            subtitleEn = "Extra Tahajjud, night Quran & Dhikr focus",
+            khatmaTarget = 2,
+            intensity = "intensive",
+            workStartMinutes = 540L,
+            workEndMinutes = 810L,
+            wakeTimeMinutes = 210L,
+            sleepTimeMinutes = 1410L,
+            goals = listOf("complete_quran_2", "maintain_prayers", "morning_evening_adhkar", "taraweeh", "tahajjud")
+        )
+    )
 
     private data class CandidateBlock(
         val idSuffix: String,

@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,13 +77,17 @@ import com.example.ui.components.KhutwatiHeader
 import com.example.ui.components.QuickStatusChip
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldLightTint
+import com.example.ui.theme.EmeraldMidnight
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GoldParchmentTop
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldDark
 import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.ToggleGreenTrack
 import com.example.ui.theme.WarningAmber
 
 @Composable
@@ -146,7 +151,7 @@ fun ChallengesAndAchievementsScreen(
                             Text(
                                 text = if (isArabic) lead.titleAr else lead.titleEn,
                                 style = MaterialTheme.typography.titleLarge,
-                                color = EmeraldDeep,
+                                color = GoldSpecular,
                                 fontWeight = FontWeight.Bold
                             )
                             Row(
@@ -157,22 +162,22 @@ fun ChallengesAndAchievementsScreen(
                                 LinearProgressIndicator(
                                     progress = { (lead.progress.toFloat() / lead.target.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f) },
                                     modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)),
-                                    color = SuccessGreen,
-                                    trackColor = EmeraldLightTint
+                                    color = ToggleGreenTrack,
+                                    trackColor = EmeraldMidnight
                                 )
-                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(22.dp))
+                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(22.dp))
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("${lead.progress} / ${lead.target}", color = EmeraldDeep, fontWeight = FontWeight.Bold)
+                                Text("${lead.progress} / ${lead.target}", color = GoldSpecular, fontWeight = FontWeight.Bold)
                                 Button(
                                     onClick = { onIncrementChallenge(lead) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldDeep, contentColor = PremiumGold),
+                                    colors = ButtonDefaults.buttonColors(containerColor = PremiumGold, contentColor = EmeraldMidnight),
                                     modifier = Modifier.testTag("increment_lead_challenge")
-                                ) { Text("+1") }
+                                ) { Text("+1", fontWeight = FontWeight.Bold) }
                             }
                         }
                     }
@@ -215,7 +220,7 @@ fun ChallengesAndAchievementsScreen(
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (unlocked) PremiumGoldLight.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface
+                        containerColor = if (unlocked) GoldParchmentTop else MaterialTheme.colorScheme.surface
                     )
                 ) {
                     Row(
@@ -230,11 +235,11 @@ fun ChallengesAndAchievementsScreen(
                                 tint = if (unlocked) PremiumGoldDark else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text(title, fontWeight = FontWeight.Bold)
+                            Text(title, fontWeight = FontWeight.Bold, color = if (unlocked) EmeraldMidnight else PureWhite)
                         }
                         QuickStatusChip(
                             if (unlocked) (if (isArabic) "مكتمل" else "Unlocked") else (if (isArabic) "مغلق" else "Locked"),
-                            if (unlocked) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            if (unlocked) EmeraldDeep else PremiumGoldLight
                         )
                     }
                 }
@@ -322,10 +327,10 @@ fun StatisticsScreen(
                             strokeWidth = 10.dp
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${if (isArabic) "أيام مكتملة" else "Completed Days"}: $completedDays", fontWeight = FontWeight.Bold, color = SuccessGreen)
+                            Text("${if (isArabic) "أيام مكتملة" else "Completed Days"}: $completedDays", fontWeight = FontWeight.Bold, color = Color(0xFF69F0AE))
                             Text("${if (isArabic) "أيام متبقية" else "Remaining Days"}: $remainingDays", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${if (isArabic) "القرآن" else "Quran"}: $quranPct%", fontWeight = FontWeight.Bold, color = EmeraldDeep)
-                            Text("${if (isArabic) "المهام المكتملة" else "Tasks Done"}: ${bundle.tasks.count { it.completed }}", color = EmeraldSecondary)
+                            Text("${if (isArabic) "القرآن" else "Quran"}: $quranPct%", fontWeight = FontWeight.Bold, color = GoldSpecular)
+                            Text("${if (isArabic) "المهام المكتملة" else "Tasks Done"}: ${bundle.tasks.count { it.completed }}", color = PremiumGoldLight)
                         }
                     }
                 }
@@ -456,13 +461,13 @@ private fun SleepSliderCard(label: String, value: Int, range: IntRange, fmt: Str
         Column(modifier = Modifier.padding(14.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(label, fontWeight = FontWeight.SemiBold)
-                Text(fmt.format(value), color = EmeraldSecondary, fontWeight = FontWeight.Bold)
+                Text(fmt.format(value), color = GoldSpecular, fontWeight = FontWeight.Bold)
             }
             Slider(
                 value = value.toFloat(),
                 onValueChange = { onChange(it.toInt()) },
                 valueRange = range.first.toFloat()..range.last.toFloat(),
-                colors = SliderDefaults.colors(thumbColor = PremiumGold, activeTrackColor = EmeraldDeep)
+                colors = SliderDefaults.colors(thumbColor = PremiumGold, activeTrackColor = PremiumGold)
             )
         }
     }
@@ -513,7 +518,7 @@ fun MealAndShoppingScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = EmeraldDeep)
+                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = GoldSpecular)
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     QuickStatusChip(
@@ -669,8 +674,8 @@ fun ZakatAndCharityScreen(
                 item {
                     Card(
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = PremiumGoldLight.copy(alpha = 0.65f)),
-                        border = BorderStroke(1.dp, WarningAmber)
+                        colors = CardDefaults.cardColors(containerColor = GoldParchmentTop),
+                        border = BorderStroke(1.2.dp, PremiumGold)
                     ) {
                         Text(
                             text = strings.zakatDisclaimer,
