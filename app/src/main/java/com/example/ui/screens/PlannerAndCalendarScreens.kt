@@ -104,6 +104,8 @@ import com.example.ui.components.LuxuryTopHeader
 import com.example.ui.components.ThreeDEmeraldCard
 import com.example.ui.components.ThreeDGoldPillButton
 import com.example.ui.components.ThreeDParchmentCard
+import com.example.ui.components.khutwatiChipColors
+import com.example.ui.components.khutwatiTextFieldColors
 import com.example.ui.theme.DarkText
 import com.example.ui.theme.EmeraldMidnight
 import com.example.ui.theme.GoldParchmentTop
@@ -248,21 +250,23 @@ fun DailyPlanScreen(
         ) {
             OutlinedButton(
                 onClick = onRegeneratePlan,
+                border = BorderStroke(1.2.dp, PremiumGold),
                 modifier = Modifier.weight(1f).height(48.dp).testTag("regenerate_plan_button"),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(strings.regeneratePlan, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(strings.regeneratePlan, color = PureWhite, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
             OutlinedButton(
                 onClick = { showResetDialog = true },
+                border = BorderStroke(1.2.dp, PremiumGold),
                 modifier = Modifier.weight(1f).height(48.dp).testTag("reset_plan_button"),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.RestartAlt, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(strings.resetPlan, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(strings.resetPlan, color = PureWhite, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -939,9 +943,9 @@ fun TaskManagerScreen(
                     ) {
                         Checkbox(checked = task.completed, onCheckedChange = { onToggleTask(task) })
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(task.title, style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.SemiBold)
                             val timeStr = PrayerTimeCalculator.formatMinutes(task.timeMinutes.toInt(), isArabic)
-                            Text("${task.category} • ${if (isArabic) "يوم" else "Day"} ${task.ramadanDay} • $timeStr", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${task.category} • ${if (isArabic) "يوم" else "Day"} ${task.ramadanDay} • $timeStr", style = MaterialTheme.typography.bodyMedium, color = PremiumGoldLight)
                         }
                         QuickStatusChip(task.priority.uppercase(), if (task.priority == "high") ErrorRed else PremiumGoldLight)
                         IconButton(onClick = { onDeleteTask(task.id) }) {
@@ -966,7 +970,7 @@ fun TaskManagerScreen(
 
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text(strings.newTask) },
+            title = { Text(strings.newTask, color = GoldSpecular, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -974,20 +978,23 @@ fun TaskManagerScreen(
                         onValueChange = { title = it },
                         label = { Text(strings.newTask) },
                         singleLine = true,
+                        colors = khutwatiTextFieldColors(),
                         modifier = Modifier.testTag("task_title_input")
                     )
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text(if (isArabic) "ملاحظات" else "Notes") },
-                        singleLine = true
+                        singleLine = true,
+                        colors = khutwatiTextFieldColors()
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         categories.forEach { cat ->
                             FilterChip(
                                 selected = category == cat,
                                 onClick = { category = cat },
-                                label = { Text(cat) }
+                                label = { Text(cat) },
+                                colors = khutwatiChipColors()
                             )
                         }
                     }
@@ -996,15 +1003,16 @@ fun TaskManagerScreen(
                             FilterChip(
                                 selected = priority == p,
                                 onClick = { priority = p },
-                                label = { Text(p) }
+                                label = { Text(p) },
+                                colors = khutwatiChipColors()
                             )
                         }
                     }
-                    Text("${if (isArabic) "اليوم" else "Day"}: $day  •  %02d:00".format(hour))
+                    Text("${if (isArabic) "اليوم" else "Day"}: $day  •  %02d:00".format(hour), color = GoldSpecular, fontWeight = FontWeight.Bold)
                     Slider(value = day.toFloat(), onValueChange = { day = it.toInt() }, valueRange = 1f..30f)
                     Slider(value = hour.toFloat(), onValueChange = { hour = it.toInt() }, valueRange = 4f..23f)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (isArabic) "تفعيل التنبيه" else "Reminder")
+                        Text(if (isArabic) "تفعيل التنبيه" else "Reminder", color = PureWhite)
                         Switch(checked = reminder, onCheckedChange = { reminder = it })
                     }
                 }

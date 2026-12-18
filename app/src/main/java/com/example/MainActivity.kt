@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
@@ -167,7 +166,13 @@ private fun KhutwatiRootApp(
         ActivityResultContracts.RequestPermission()
     ) { }
 
+    val notifCfg = bundle.localState.notificationSettings
+    LaunchedEffect(notifCfg.uiSoundVolume) {
+        TactileFeedback.uiVolumeScale = notifCfg.uiSoundVolume
+    }
+
     LaunchedEffect(Unit) {
+        TactileFeedback.playAppIntro(context, notifCfg.adhanSoundEnabled)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -179,7 +184,7 @@ private fun KhutwatiRootApp(
         }
     }
 
-    val topTabRoutes = setOf("home", "quran", "profile", "settings", "more")
+    val topTabRoutes = setOf("home", "quran", "profile", "settings")
     val showBottomBar = currentRoute in topTabRoutes
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
@@ -203,7 +208,10 @@ private fun KhutwatiRootApp(
     KhutwatiTheme(darkTheme = bundle.localState.darkMode, isArabic = isArabic) {
         CompositionLocalProvider(
             LocalOpenDrawer provides if (drawerAllowed) {
-                { drawerScope.launch { drawerState.open() } }
+                {
+                    TactileFeedback.playMenuOpen(context, bundle.localState.notificationSettings.adhanSoundEnabled)
+                    drawerScope.launch { drawerState.open() }
+                }
             } else null
         ) {
             ModalNavigationDrawer(
@@ -238,13 +246,12 @@ private fun KhutwatiRootApp(
                         Triple("home", if (isArabic) "الرئيسية" else "Home", Icons.Default.Home),
                         Triple("quran", if (isArabic) "القرآن" else "Quran", Icons.Default.MenuBook),
                         Triple("profile", if (isArabic) "حسابي" else "Account", Icons.Default.Person),
-                        Triple("settings", if (isArabic) "الإعدادات" else "Settings", Icons.Default.Settings),
-                        Triple("more", if (isArabic) "المزيد" else "More", Icons.Default.GridView)
+                        Triple("settings", if (isArabic) "الإعدادات" else "Settings", Icons.Default.Settings)
                     )
                     Column {
-                        HorizontalDivider(color = PremiumGold.copy(alpha = 0.55f), thickness = 1.dp)
+                        HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f), thickness = 1.dp)
                         NavigationBar(
-                            containerColor = EmeraldMidnight,
+                            containerColor = EmeraldMidnight.copy(alpha = 0.94f),
                             tonalElevation = 10.dp
                         ) {
                             navItems.forEach { (route, label, icon) ->
@@ -271,9 +278,9 @@ private fun KhutwatiRootApp(
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = GoldSpecular,
                                         selectedTextColor = GoldSpecular,
-                                        indicatorColor = EmeraldSecondary,
-                                        unselectedIconColor = PremiumGoldLight.copy(alpha = 0.72f),
-                                        unselectedTextColor = PremiumGoldLight.copy(alpha = 0.72f)
+                                        indicatorColor = com.example.ui.theme.SapphireLightTint.copy(alpha = 0.55f),
+                                        unselectedIconColor = PremiumGoldLight.copy(alpha = 0.80f),
+                                        unselectedTextColor = PremiumGoldLight.copy(alpha = 0.80f)
                                     ),
                                     modifier = Modifier.testTag("nav_tab_$route")
                                 )
@@ -479,6 +486,7 @@ private fun KhutwatiRootApp(
                                     )
                                 )
                             },
+                            onSaveNotificationSettings = { viewModel.saveNotificationSettings(it) },
                             onTestMuezzinBell = {
                                 val title = if (isArabic) {
                                     "المؤذن — ${bundle.localState.profile.city}"
@@ -674,6 +682,8 @@ private fun KhutwatiRootApp(
                             onOpenPrivacy = { navController.navigate("privacy") },
                             onOpenHelp = { navController.navigate("help") },
                             onSaveNotificationSettings = { viewModel.saveNotificationSettings(it) },
+                            onUpdatePrayerSettings = { viewModel.updatePrayerSettings(it) },
+                            onUpdateHijriOffset = { viewModel.setHijriDayOffset(it) },
                             onBack = null
                         )
                     }

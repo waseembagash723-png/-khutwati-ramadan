@@ -12,13 +12,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-// Luxury 3D Royal Sapphire & Glowing Gold Theme
+// Frosted Oceanic Glassmorphism Scheme (Glass Day Mode)
 private val SapphireLuxuryScheme = lightColorScheme(
-    primary = PremiumGold,
+    primary = GoldSpecular,
     onPrimary = SapphireAbyss,
     primaryContainer = SapphireRoyal,
-    onPrimaryContainer = PremiumGoldLight,
-    secondary = SapphireRoyal,
+    onPrimaryContainer = GoldSpecular,
+    secondary = SapphireLightTint,
     onSecondary = PureWhite,
     secondaryContainer = GoldParchmentTop,
     onSecondaryContainer = DarkText,
@@ -26,35 +26,46 @@ private val SapphireLuxuryScheme = lightColorScheme(
     onTertiary = SapphireDeep,
     tertiaryContainer = GoldParchmentBottom,
     onTertiaryContainer = DarkText,
-    background = SapphireDeep,
+    background = Color(0xFF1B3144),
     onBackground = PureWhite,
-    surface = SapphireDarkCard,
+    surface = Color(0xFF233E54),
     onSurface = PureWhite,
-    surfaceVariant = Color(0xFF102863),
+    surfaceVariant = Color(0xFF2F526E),
     onSurfaceVariant = PremiumGoldLight,
-    outline = PremiumGold.copy(alpha = 0.62f),
+    surfaceContainerLowest = Color(0xFF142433),
+    surfaceContainerLow = Color(0xFF1B3144),
+    surfaceContainer = Color(0xFF233E54),
+    surfaceContainerHigh = Color(0xFF2D506C),
+    surfaceContainerHighest = Color(0xFF396485),
+    outline = PureWhite.copy(alpha = 0.36f),
     error = ErrorRed,
     onError = PureWhite
 )
 
+// Deep Smoky Night Glass Mode — ultra-crisp PureWhite & Frost highlights
 private val SapphireDarkScheme = darkColorScheme(
-    primary = PremiumGold,
+    primary = GoldSpecular,
     onPrimary = SapphireAbyss,
     primaryContainer = SapphireRoyal,
-    onPrimaryContainer = PremiumGoldLight,
+    onPrimaryContainer = GoldSpecular,
     secondary = SapphireRoyal,
     onSecondary = PureWhite,
     secondaryContainer = GoldParchmentTop,
     onSecondaryContainer = DarkText,
     tertiary = PremiumGoldLight,
     onTertiary = SapphireAbyss,
-    background = SapphireAbyss,
-    onBackground = WarmIvory,
-    surface = SapphireDarkCard,
-    onSurface = WarmIvory,
-    surfaceVariant = Color(0xFF0E2356),
-    onSurfaceVariant = PremiumGoldLight,
-    outline = PremiumGold.copy(alpha = 0.52f),
+    background = Color(0xFF0E1B26),
+    onBackground = PureWhite,
+    surface = Color(0xFF162939),
+    onSurface = PureWhite,
+    surfaceVariant = Color(0xFF213C52),
+    onSurfaceVariant = GoldSpecular,
+    surfaceContainerLowest = Color(0xFF0A141D),
+    surfaceContainerLow = Color(0xFF11202D),
+    surfaceContainer = Color(0xFF162939),
+    surfaceContainerHigh = Color(0xFF1E374C),
+    surfaceContainerHighest = Color(0xFF284863),
+    outline = PureWhite.copy(alpha = 0.32f),
     error = ErrorRed,
     onError = PureWhite
 )

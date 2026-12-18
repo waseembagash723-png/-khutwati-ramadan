@@ -72,9 +72,12 @@ import com.example.domain.model.ShoppingItem
 import com.example.localization.AppStrings
 import com.example.ui.DashboardUiBundle
 import com.example.ui.components.CircularProgressRing
+import com.example.ui.components.EmeraldLuxuryBackdrop
 import com.example.ui.components.GoldPrimaryButton
 import com.example.ui.components.KhutwatiHeader
 import com.example.ui.components.QuickStatusChip
+import com.example.ui.components.khutwatiChipColors
+import com.example.ui.components.khutwatiTextFieldColors
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldLightTint
 import com.example.ui.theme.EmeraldMidnight
@@ -113,108 +116,105 @@ fun ChallengesAndAchievementsScreen(
         Triple(if (isArabic) "إتمام هدف الشهر" else "Monthly Goal Completed", quranPages >= 604, Icons.Default.EmojiEvents)
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(title = strings.challengesTitle, subtitle = strings.achievementsTitle, onBack = onBack)
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            KhutwatiHeader(title = strings.challengesTitle, subtitle = strings.achievementsTitle, onBack = onBack)
 
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val lead = bundle.challenges.firstOrNull()
-            if (lead != null) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.2.dp, PremiumGold)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val lead = bundle.challenges.firstOrNull()
+                if (lead != null) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.2.dp, PremiumGold)
                         ) {
-                            androidx.compose.material3.Surface(
-                                shape = RoundedCornerShape(50),
-                                color = PremiumGoldLight,
-                                border = BorderStroke(1.dp, PremiumGold)
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
+                                androidx.compose.material3.Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = PremiumGoldLight,
+                                    border = BorderStroke(1.dp, PremiumGold)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.Star, contentDescription = null, tint = PremiumGoldDark, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(strings.todaysChallenge, color = EmeraldDeep, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Text(
+                                    text = if (isArabic) lead.titleAr else lead.titleEn,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = GoldSpecular,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LinearProgressIndicator(
+                                        progress = { (lead.progress.toFloat() / lead.target.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f) },
+                                        modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)),
+                                        color = ToggleGreenTrack,
+                                        trackColor = EmeraldMidnight
+                                    )
+                                    Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(22.dp))
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Star, contentDescription = null, tint = PremiumGoldDark, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(strings.todaysChallenge, color = EmeraldDeep, fontWeight = FontWeight.Bold)
+                                    Text("${lead.progress} / ${lead.target}", color = GoldSpecular, fontWeight = FontWeight.Bold)
+                                    Button(
+                                        onClick = { onIncrementChallenge(lead) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = PremiumGold, contentColor = EmeraldMidnight),
+                                        modifier = Modifier.testTag("increment_lead_challenge")
+                                    ) { Text("+1", fontWeight = FontWeight.Bold) }
                                 }
                             }
-                            Text(
-                                text = if (isArabic) lead.titleAr else lead.titleEn,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = GoldSpecular,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                LinearProgressIndicator(
-                                    progress = { (lead.progress.toFloat() / lead.target.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f) },
-                                    modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)),
-                                    color = ToggleGreenTrack,
-                                    trackColor = EmeraldMidnight
-                                )
-                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+
+                items(bundle.challenges, key = { it.id }) { ch ->
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, if (ch.completed) SuccessGreen else PremiumGold.copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(if (isArabic) ch.titleAr else ch.titleEn, fontWeight = FontWeight.SemiBold, color = PureWhite)
+                                Text("${ch.progress} / ${ch.target} • ${ch.category}", style = MaterialTheme.typography.bodySmall, color = PremiumGoldLight)
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("${lead.progress} / ${lead.target}", color = GoldSpecular, fontWeight = FontWeight.Bold)
+                            if (ch.completed) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = "Completed", tint = SuccessGreen)
+                            } else {
                                 Button(
-                                    onClick = { onIncrementChallenge(lead) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PremiumGold, contentColor = EmeraldMidnight),
-                                    modifier = Modifier.testTag("increment_lead_challenge")
+                                    onClick = { onIncrementChallenge(ch) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PremiumGold, contentColor = EmeraldMidnight)
                                 ) { Text("+1", fontWeight = FontWeight.Bold) }
                             }
                         }
                     }
                 }
-            }
 
-            items(bundle.challenges, key = { it.id }) { ch ->
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, if (ch.completed) SuccessGreen else MaterialTheme.colorScheme.outline)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(if (isArabic) ch.titleAr else ch.titleEn, fontWeight = FontWeight.SemiBold)
-                            Text("${ch.progress} / ${ch.target} • ${ch.category}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (ch.completed) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Completed", tint = SuccessGreen)
-                        } else {
-                            Button(
-                                onClick = { onIncrementChallenge(ch) },
-                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldDeep)
-                            ) { Text("+1") }
-                        }
-                    }
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    Text(strings.achievementsTitle, style = MaterialTheme.typography.titleLarge, color = GoldSpecular, fontWeight = FontWeight.Bold)
                 }
-            }
-
-            item {
-                Spacer(Modifier.height(4.dp))
-                Text(strings.achievementsTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
 
             items(badges) { (title, unlocked, icon) ->
                 Card(
@@ -245,6 +245,7 @@ fun ChallengesAndAchievementsScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -272,40 +273,34 @@ fun StatisticsScreen(
         if (items.isEmpty()) 0f else (items.count { it.status == ScheduleStatus.COMPLETED.raw }.toFloat() / items.size.toFloat())
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = strings.statisticsTitle,
-            subtitle = strings.secondaryMarketing,
-            onBack = onBack
-        )
+    EmeraldLuxuryBackdrop {
+        Column(modifier = Modifier.fillMaxSize()) {
+            KhutwatiHeader(
+                title = strings.statisticsTitle,
+                subtitle = strings.secondaryMarketing,
+                onBack = onBack
+            )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
-                if (isArabic) "أسبوعي" else "Weekly",
-                if (isArabic) "شهري" else "Monthly",
-                strings.quranCardTitle
-            ).forEachIndexed { idx, title ->
-                FilterChip(
-                    selected = tab == idx,
-                    onClick = { tab = idx },
-                    label = { Text(title, fontWeight = if (tab == idx) FontWeight.Bold else FontWeight.Medium) },
-                    modifier = Modifier.weight(1f),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = EmeraldDeep,
-                        selectedLabelColor = PureWhite
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    if (isArabic) "أسبوعي" else "Weekly",
+                    if (isArabic) "شهري" else "Monthly",
+                    strings.quranCardTitle
+                ).forEachIndexed { idx, title ->
+                    FilterChip(
+                        selected = tab == idx,
+                        onClick = { tab = idx },
+                        label = { Text(title, fontWeight = FontWeight.Bold) },
+                        modifier = Modifier.weight(1f),
+                        colors = khutwatiChipColors()
                     )
-                )
+                }
             }
-        }
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
@@ -347,6 +342,7 @@ fun StatisticsScreen(
                         Text(
                             text = if (isArabic) "نسبة الالتزام للأيام السبعة" else "7-Day Schedule Consistency",
                             style = MaterialTheme.typography.titleMedium,
+                            color = GoldSpecular,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(14.dp))
@@ -365,7 +361,7 @@ fun StatisticsScreen(
                                 )
                                 val h = (size.height * ratio.coerceAtLeast(0.08f))
                                 drawRoundRect(
-                                    color = if (ratio >= 0.7f) SuccessGreen else EmeraldSecondary,
+                                    color = if (ratio >= 0.7f) SuccessGreen else PremiumGold,
                                     topLeft = Offset(x, size.height - h),
                                     size = Size(barWidth, h),
                                     cornerRadius = CornerRadius(12f, 12f)
@@ -375,12 +371,13 @@ fun StatisticsScreen(
                         Spacer(Modifier.height(6.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                             (1..7).forEach { d ->
-                                Text("${if (isArabic) "ي" else "D"}$d", style = MaterialTheme.typography.labelSmall)
+                                Text("${if (isArabic) "ي" else "D"}$d", style = MaterialTheme.typography.labelSmall, color = PureWhite, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
+        }
         }
     }
 }
@@ -399,12 +396,11 @@ fun SleepManagerScreen(
 
     val sleepHours = ((wakeHour - bedHour + 24) % 24) + (napMin / 60.0)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(title = strings.sleepManagerTitle, onBack = onBack)
+    EmeraldLuxuryBackdrop {
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            KhutwatiHeader(title = strings.sleepManagerTitle, onBack = onBack)
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
@@ -452,15 +448,20 @@ fun SleepManagerScreen(
                 )
             }
         }
+        }
     }
 }
 
 @Composable
 private fun SleepSliderCard(label: String, value: Int, range: IntRange, fmt: String, onChange: (Int) -> Unit) {
-    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.45f))
+    ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, fontWeight = FontWeight.SemiBold)
+                Text(label, fontWeight = FontWeight.SemiBold, color = PureWhite)
                 Text(fmt.format(value), color = GoldSpecular, fontWeight = FontWeight.Bold)
             }
             Slider(
@@ -488,72 +489,118 @@ fun MealAndShoppingScreen(
     var showAddMeal by remember { mutableStateOf(false) }
     var showAddShop by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = if (tab == 0) strings.mealPlannerTitle else strings.shoppingListTitle,
-            onBack = onBack,
-            trailingAction = {
-                IconButton(onClick = { if (tab == 0) showAddMeal = true else showAddShop = true }) {
-                    Icon(Icons.Default.Add, contentDescription = strings.add, tint = PremiumGold)
+    EmeraldLuxuryBackdrop {
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            KhutwatiHeader(
+                title = if (tab == 0) strings.mealPlannerTitle else strings.shoppingListTitle,
+                onBack = onBack,
+                trailingAction = {
+                    IconButton(onClick = { if (tab == 0) showAddMeal = true else showAddShop = true }) {
+                        Icon(Icons.Default.Add, contentDescription = strings.add, tint = GoldSpecular)
+                    }
                 }
+            )
+
+            TabRow(
+                selectedTabIndex = tab,
+                containerColor = EmeraldMidnight,
+                contentColor = GoldSpecular
+            ) {
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = {
+                        Text(
+                            strings.mealPlannerTitle,
+                            color = if (tab == 0) GoldSpecular else PureWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                )
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = {
+                        Text(
+                            strings.shoppingListTitle,
+                            color = if (tab == 1) GoldSpecular else PureWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                )
             }
-        )
 
-        TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(strings.mealPlannerTitle) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(strings.shoppingListTitle) })
-        }
-
-        if (tab == 0) {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(bundle.meals, key = { it.id }) { meal ->
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+            if (tab == 0) {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(bundle.meals, key = { it.id }) { meal ->
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.45f))
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = GoldSpecular)
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    QuickStatusChip(
-                                        if (meal.mealType == "suhoor") (if (isArabic) "سحور" else "Suhoor")
-                                        else (if (isArabic) "إفطار" else "Iftar")
-                                    )
-                                    Text(meal.title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-                                    Text("${meal.prepMinutes} min • ${meal.notes}", style = MaterialTheme.typography.bodySmall)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Icon(Icons.Default.Restaurant, contentDescription = null, tint = GoldSpecular)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        QuickStatusChip(
+                                            if (meal.mealType == "suhoor") (if (isArabic) "سحور" else "Suhoor")
+                                            else (if (isArabic) "إفطار" else "Iftar")
+                                        )
+                                        Text(
+                                            meal.title,
+                                            fontWeight = FontWeight.Bold,
+                                            color = PureWhite,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                        Text(
+                                            "${meal.prepMinutes} min • ${meal.notes}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = PremiumGoldLight
+                                        )
+                                    }
                                 }
-                            }
-                            IconButton(onClick = { onDeleteMeal(meal.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
+                                IconButton(onClick = { onDeleteMeal(meal.id) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
+                                }
                             }
                         }
                     }
                 }
-            }
-        } else {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(bundle.shopping, key = { it.id }) { item ->
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+            } else {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(bundle.shopping, key = { it.id }) { item ->
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.45f))
                         ) {
-                            Checkbox(
-                                checked = item.purchased,
-                                onCheckedChange = { onSaveShopping(item.copy(purchased = !item.purchased)) }
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item.name, fontWeight = FontWeight.Bold)
-                                Text(item.quantity, style = MaterialTheme.typography.bodySmall)
-                            }
-                            IconButton(onClick = { onDeleteShopping(item.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = item.purchased,
+                                    onCheckedChange = { onSaveShopping(item.copy(purchased = !item.purchased)) },
+                                    colors = androidx.compose.material3.CheckboxDefaults.colors(
+                                        checkedColor = GoldSpecular,
+                                        uncheckedColor = PremiumGoldLight,
+                                        checkmarkColor = EmeraldDeep
+                                    )
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.name, fontWeight = FontWeight.Bold, color = PureWhite)
+                                    Text(item.quantity, style = MaterialTheme.typography.bodySmall, color = PremiumGoldLight)
+                                }
+                                IconButton(onClick = { onDeleteShopping(item.id) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
+                                }
                             }
                         }
                     }
@@ -569,28 +616,61 @@ fun MealAndShoppingScreen(
         var prepMin by remember { mutableIntStateOf(35) }
         AlertDialog(
             onDismissRequest = { showAddMeal = false },
-            title = { Text(strings.mealPlannerTitle) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(strings.mealPlannerTitle, color = GoldSpecular, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = mealType == "suhoor", onClick = { mealType = "suhoor" }, label = { Text("Suhoor") })
-                        FilterChip(selected = mealType == "iftar", onClick = { mealType = "iftar" }, label = { Text("Iftar") })
+                        FilterChip(
+                            selected = mealType == "suhoor",
+                            onClick = { mealType = "suhoor" },
+                            colors = khutwatiChipColors(),
+                            label = { Text(if (isArabic) "سحور" else "Suhoor") }
+                        )
+                        FilterChip(
+                            selected = mealType == "iftar",
+                            onClick = { mealType = "iftar" },
+                            colors = khutwatiChipColors(),
+                            label = { Text(if (isArabic) "إفطار" else "Iftar") }
+                        )
                     }
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(strings.add) })
-                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(if (isArabic) "ملاحظات" else "Notes") })
-                    Text("${if (isArabic) "وقت التحضير" else "Prep"}: $prepMin min")
-                    Slider(value = prepMin.toFloat(), onValueChange = { prepMin = it.toInt() }, valueRange = 5f..120f)
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        colors = khutwatiTextFieldColors(),
+                        label = { Text(strings.add) }
+                    )
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        colors = khutwatiTextFieldColors(),
+                        label = { Text(if (isArabic) "ملاحظات" else "Notes") }
+                    )
+                    Text("${if (isArabic) "وقت التحضير" else "Prep"}: $prepMin min", color = GoldSpecular)
+                    Slider(
+                        value = prepMin.toFloat(),
+                        onValueChange = { prepMin = it.toInt() },
+                        valueRange = 5f..120f,
+                        colors = SliderDefaults.colors(thumbColor = GoldSpecular, activeTrackColor = GoldSpecular)
+                    )
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    if (title.isNotBlank()) {
-                        onSaveMeal(MealPlanItem(ramadanDay = bundle.selectedDay.toLong(), mealType = mealType, title = title.trim(), prepMinutes = prepMin.toLong(), notes = notes.trim()))
-                        showAddMeal = false
-                    }
-                }) { Text(strings.save) }
+                Button(
+                    onClick = {
+                        if (title.isNotBlank()) {
+                            onSaveMeal(MealPlanItem(ramadanDay = bundle.selectedDay.toLong(), mealType = mealType, title = title.trim(), prepMinutes = prepMin.toLong(), notes = notes.trim()))
+                            showAddMeal = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldSpecular, contentColor = EmeraldDeep)
+                ) { Text(strings.save, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { showAddMeal = false }) { Text(strings.cancel) } }
+            dismissButton = {
+                TextButton(onClick = { showAddMeal = false }) { Text(strings.cancel, color = GoldSpecular) }
+            }
         )
     }
 
@@ -599,22 +679,40 @@ fun MealAndShoppingScreen(
         var qty by remember { mutableStateOf("1") }
         AlertDialog(
             onDismissRequest = { showAddShop = false },
-            title = { Text(strings.shoppingListTitle) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(strings.shoppingListTitle, color = GoldSpecular, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(strings.add) })
-                    OutlinedTextField(value = qty, onValueChange = { qty = it }, label = { Text(if (isArabic) "الكمية" else "Quantity") })
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        colors = khutwatiTextFieldColors(),
+                        label = { Text(strings.add) }
+                    )
+                    OutlinedTextField(
+                        value = qty,
+                        onValueChange = { qty = it },
+                        colors = khutwatiTextFieldColors(),
+                        label = { Text(if (isArabic) "الكمية" else "Quantity") }
+                    )
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    if (name.isNotBlank()) {
-                        onSaveShopping(ShoppingItem(name = name.trim(), quantity = qty.ifBlank { "1" }, purchased = false))
-                        showAddShop = false
-                    }
-                }) { Text(strings.save) }
+                Button(
+                    onClick = {
+                        if (name.isNotBlank()) {
+                            onSaveShopping(ShoppingItem(name = name.trim(), quantity = qty.ifBlank { "1" }, purchased = false))
+                            showAddShop = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldSpecular, contentColor = EmeraldDeep)
+                ) { Text(strings.save, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { showAddShop = false }) { Text(strings.cancel) } }
+            dismissButton = {
+                TextButton(onClick = { showAddShop = false }) { Text(strings.cancel, color = GoldSpecular) }
+            }
         )
     }
 }
@@ -647,26 +745,25 @@ fun ZakatAndCharityScreen(
 
     var showAddCharity by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        KhutwatiHeader(
-            title = if (tab == 0) strings.zakatCalculatorTitle else strings.charityTrackerTitle,
-            onBack = onBack,
-            trailingAction = if (tab == 1) {
-                {
-                    IconButton(onClick = { showAddCharity = true }) {
-                        Icon(Icons.Default.Add, contentDescription = strings.add, tint = PremiumGold)
+    EmeraldLuxuryBackdrop {
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            KhutwatiHeader(
+                title = if (tab == 0) strings.zakatCalculatorTitle else strings.charityTrackerTitle,
+                onBack = onBack,
+                trailingAction = if (tab == 1) {
+                    {
+                        IconButton(onClick = { showAddCharity = true }) {
+                            Icon(Icons.Default.Add, contentDescription = strings.add, tint = GoldSpecular)
+                        }
                     }
-                }
-            } else null
-        )
+                } else null
+            )
 
-        TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(strings.zakatCalculatorTitle) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(strings.charityTrackerTitle) })
+        TabRow(selectedTabIndex = tab, containerColor = EmeraldMidnight, contentColor = GoldSpecular) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(strings.zakatCalculatorTitle, color = if (tab == 0) GoldSpecular else PureWhite, fontWeight = FontWeight.Bold) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(strings.charityTrackerTitle, color = if (tab == 1) GoldSpecular else PureWhite, fontWeight = FontWeight.Bold) })
         }
 
         if (tab == 0) {
@@ -686,19 +783,19 @@ fun ZakatAndCharityScreen(
                     }
                 }
                 item {
-                    OutlinedTextField(value = goldPricePerGramText, onValueChange = { goldPricePerGramText = it }, label = { Text(if (isArabic) "سعر جرام الذهب (لـ 85 جرام نصاب)" else "Gold Price / Gram (85g Nisab)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = goldPricePerGramText, onValueChange = { goldPricePerGramText = it }, colors = khutwatiTextFieldColors(), label = { Text(if (isArabic) "سعر جرام الذهب (لـ 85 جرام نصاب)" else "Gold Price / Gram (85g Nisab)") }, modifier = Modifier.fillMaxWidth())
                 }
                 item {
-                    OutlinedTextField(value = cashText, onValueChange = { cashText = it }, label = { Text(if (isArabic) "النقد والمدخرات" else "Cash & Savings") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = cashText, onValueChange = { cashText = it }, colors = khutwatiTextFieldColors(), label = { Text(if (isArabic) "النقد والمدخرات" else "Cash & Savings") }, modifier = Modifier.fillMaxWidth())
                 }
                 item {
-                    OutlinedTextField(value = goldValueText, onValueChange = { goldValueText = it }, label = { Text(if (isArabic) "قيمة الذهب والفضة" else "Gold & Silver Value") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = goldValueText, onValueChange = { goldValueText = it }, colors = khutwatiTextFieldColors(), label = { Text(if (isArabic) "قيمة الذهب والفضة" else "Gold & Silver Value") }, modifier = Modifier.fillMaxWidth())
                 }
                 item {
-                    OutlinedTextField(value = investmentsText, onValueChange = { investmentsText = it }, label = { Text(if (isArabic) "الاستثمارات وعروض التجارة" else "Investments & Inventory") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = investmentsText, onValueChange = { investmentsText = it }, colors = khutwatiTextFieldColors(), label = { Text(if (isArabic) "الاستثمارات وعروض التجارة" else "Investments & Inventory") }, modifier = Modifier.fillMaxWidth())
                 }
                 item {
-                    OutlinedTextField(value = debtsText, onValueChange = { debtsText = it }, label = { Text(if (isArabic) "الديون المستحقة" else "Short-Term Liabilities / Debts") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = debtsText, onValueChange = { debtsText = it }, colors = khutwatiTextFieldColors(), label = { Text(if (isArabic) "الديون المستحقة" else "Short-Term Liabilities / Debts") }, modifier = Modifier.fillMaxWidth())
                 }
                 item {
                     Card(
@@ -735,11 +832,15 @@ fun ZakatAndCharityScreen(
                     }
                 }
                 items(bundle.charityRecords, key = { it.id }) { rec ->
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.45f))
+                    ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text(rec.title, fontWeight = FontWeight.Bold)
-                                Text("${rec.category} • ${rec.amount} ${rec.currency}", style = MaterialTheme.typography.bodySmall)
+                                Text(rec.title, fontWeight = FontWeight.Bold, color = PureWhite)
+                                Text("${rec.category} • ${rec.amount} ${rec.currency}", style = MaterialTheme.typography.bodySmall, color = PremiumGoldLight)
                             }
                             IconButton(onClick = { onDeleteCharity(rec.id) }) {
                                 Icon(Icons.Default.Delete, contentDescription = strings.delete, tint = ErrorRed)
@@ -749,6 +850,7 @@ fun ZakatAndCharityScreen(
                 }
             }
         }
+        }
     }
 
     if (showAddCharity) {
@@ -757,28 +859,49 @@ fun ZakatAndCharityScreen(
         var category by remember { mutableStateOf("Sadaqah") }
         AlertDialog(
             onDismissRequest = { showAddCharity = false },
-            title = { Text(strings.charityTrackerTitle) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(strings.charityTrackerTitle, color = GoldSpecular, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(strings.add) })
-                    OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text(if (isArabic) "المبلغ" else "Amount") })
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        colors = khutwatiTextFieldColors(),
+                        label = { Text(strings.add) }
+                    )
+                    OutlinedTextField(
+                        value = amount,
+                        onValueChange = { amount = it },
+                        colors = khutwatiTextFieldColors(),
+                        label = { Text(if (isArabic) "المبلغ" else "Amount") }
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Sadaqah", "Zakat", "Iftar Meal").forEach { cat ->
-                            FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat) })
+                            FilterChip(
+                                selected = category == cat,
+                                onClick = { category = cat },
+                                colors = khutwatiChipColors(),
+                                label = { Text(cat) }
+                            )
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    val amt = amount.toDoubleOrNull() ?: 0.0
-                    if (title.isNotBlank() && amt > 0) {
-                        onAddCharity(title.trim(), amt, "USD", category)
-                        showAddCharity = false
-                    }
-                }) { Text(strings.save) }
+                Button(
+                    onClick = {
+                        val amt = amount.toDoubleOrNull() ?: 0.0
+                        if (title.isNotBlank() && amt > 0) {
+                            onAddCharity(title.trim(), amt, "USD", category)
+                            showAddCharity = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldSpecular, contentColor = EmeraldDeep)
+                ) { Text(strings.save, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { showAddCharity = false }) { Text(strings.cancel) } }
+            dismissButton = { TextButton(onClick = { showAddCharity = false }) { Text(strings.cancel, color = GoldSpecular) } }
         )
     }
 }

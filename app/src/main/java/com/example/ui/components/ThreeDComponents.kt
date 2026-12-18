@@ -29,9 +29,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -84,44 +86,56 @@ fun EmeraldLuxuryBackdrop(
                     colors = listOf(
                         SapphireAbyss,
                         SapphireDeep,
-                        SapphireRoyal.copy(alpha = 0.92f),
-                        SapphireAbyss
+                        SapphireRoyal,
+                        Color(0xFF3E6784)
                     )
                 )
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Subtle celestial starfield & golden atmospheric glow
+            // Soft smoky oceanic mist clouds & luminous horizon glow matching reference
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF2855B8).copy(alpha = 0.28f),
-                        PremiumGold.copy(alpha = 0.09f),
+                        Color(0xFF6B9EC0).copy(alpha = 0.34f),
+                        Color(0xFF457291).copy(alpha = 0.18f),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.5f, size.height * 0.22f),
-                    radius = size.width * 0.85f
+                    center = Offset(size.width * 0.5f, size.height * 0.92f),
+                    radius = size.width * 0.95f
                 ),
-                radius = size.width * 0.85f,
-                center = Offset(size.width * 0.5f, size.height * 0.22f)
+                radius = size.width * 0.95f,
+                center = Offset(size.width * 0.5f, size.height * 0.92f)
             )
-            // Soft twinkling stars in upper sky
-            val starPositions = listOf(
-                0.12f to 0.08f, 0.26f to 0.14f, 0.42f to 0.06f,
-                0.64f to 0.11f, 0.81f to 0.07f, 0.91f to 0.16f,
-                0.18f to 0.28f, 0.74f to 0.25f, 0.52f to 0.19f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        PureWhite.copy(alpha = 0.12f),
+                        Color(0xFF5586A6).copy(alpha = 0.16f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.28f, size.height * 0.34f),
+                    radius = size.width * 0.72f
+                ),
+                radius = size.width * 0.72f,
+                center = Offset(size.width * 0.28f, size.height * 0.34f)
             )
-            starPositions.forEachIndexed { idx, (sx, sy) ->
-                drawCircle(
-                    color = if (idx % 2 == 0) GoldSpecular.copy(alpha = 0.45f) else PureWhite.copy(alpha = 0.35f),
-                    radius = if (idx % 3 == 0) 2.5f else 1.7f,
-                    center = Offset(size.width * sx, size.height * sy)
-                )
-            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        PureWhite.copy(alpha = 0.10f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.78f, size.height * 0.58f),
+                    radius = size.width * 0.65f
+                ),
+                radius = size.width * 0.65f,
+                center = Offset(size.width * 0.78f, size.height * 0.58f)
+            )
         }
         IslamicGeometricOverlay(
             modifier = Modifier.fillMaxSize(),
-            lineColor = PremiumGold.copy(alpha = 0.07f)
+            lineColor = PureWhite.copy(alpha = 0.045f)
         )
         content()
     }
@@ -232,22 +246,30 @@ fun ThreeDEmeraldCard(
             scaleY = scale
         }
         .shadow(
-            elevation = if (pressed) 3.dp else 12.dp,
+            elevation = if (pressed) 2.dp else 10.dp,
             shape = shape,
-            ambientColor = SapphireAbyss,
-            spotColor = highlightColor.copy(alpha = 0.55f)
+            ambientColor = SapphireAbyss.copy(alpha = 0.65f),
+            spotColor = PureWhite.copy(alpha = 0.22f)
         )
         .clip(shape)
         .background(
             Brush.verticalGradient(
-                colors = listOf(SapphireCardGlow, SapphireRoyal, SapphireDarkCard)
+                colors = listOf(
+                    SapphireCardGlow.copy(alpha = 0.48f),
+                    SapphireRoyal.copy(alpha = 0.56f),
+                    SapphireDarkCard.copy(alpha = 0.68f)
+                )
             )
         )
         .border(
             BorderStroke(
                 borderWidth,
                 Brush.linearGradient(
-                    colors = listOf(GoldSpecular, highlightColor, PremiumGoldDark)
+                    colors = listOf(
+                        PureWhite.copy(alpha = 0.52f),
+                        highlightColor.copy(alpha = 0.55f),
+                        PureWhite.copy(alpha = 0.18f)
+                    )
                 )
             ),
             shape
@@ -302,13 +324,18 @@ fun ThreeDParchmentCard(
         .clip(shape)
         .background(
             Brush.verticalGradient(
-                colors = listOf(GoldParchmentTop, GoldParchmentBottom)
+                colors = listOf(
+                    GoldParchmentTop.copy(alpha = 0.88f),
+                    GoldParchmentBottom.copy(alpha = 0.80f)
+                )
             )
         )
         .border(
             BorderStroke(
-                1.5.dp,
-                Brush.linearGradient(listOf(PureWhite, GoldSpecular, PremiumGold))
+                1.4.dp,
+                Brush.linearGradient(
+                    listOf(PureWhite.copy(alpha = 0.82f), GoldSpecular.copy(alpha = 0.65f), PureWhite.copy(alpha = 0.30f))
+                )
             ),
             shape
         )
@@ -349,8 +376,8 @@ fun ThreeDCircleIconBtn(
                 onClick()
             },
             shape = CircleShape,
-            color = SapphireDeep.copy(alpha = 0.88f),
-            border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark))),
+            color = SapphireDeep.copy(alpha = 0.62f),
+            border = BorderStroke(1.4.dp, Brush.linearGradient(listOf(PureWhite.copy(alpha = 0.55f), GoldSpecular.copy(alpha = 0.6f), PureWhite.copy(alpha = 0.2f)))),
             shadowElevation = 6.dp,
             modifier = Modifier.size(48.dp)
         ) {
@@ -388,12 +415,18 @@ fun LuxuryTopHeader(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                Brush.verticalGradient(listOf(SapphireAbyss, SapphireDeep, SapphireRoyal.copy(alpha = 0.85f))),
+                Brush.verticalGradient(
+                    listOf(
+                        SapphireAbyss.copy(alpha = 0.88f),
+                        SapphireDeep.copy(alpha = 0.80f),
+                        SapphireRoyal.copy(alpha = 0.66f)
+                    )
+                ),
                 RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
             )
             .border(
-                width = 1.dp,
-                brush = Brush.horizontalGradient(listOf(Color.Transparent, PremiumGold.copy(alpha = 0.7f), Color.Transparent)),
+                width = 1.2.dp,
+                brush = Brush.horizontalGradient(listOf(Color.Transparent, PureWhite.copy(alpha = 0.42f), Color.Transparent)),
                 shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
             )
             .statusBarsPadding()
@@ -527,3 +560,29 @@ fun ParchmentInfoRow(
         }
     }
 }
+
+@Composable
+fun khutwatiTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = PureWhite,
+    unfocusedTextColor = PureWhite,
+    cursorColor = GoldSpecular,
+    focusedBorderColor = GoldSpecular,
+    unfocusedBorderColor = PremiumGold.copy(alpha = 0.65f),
+    focusedLabelColor = GoldSpecular,
+    unfocusedLabelColor = PremiumGoldLight,
+    focusedPlaceholderColor = PremiumGoldLight.copy(alpha = 0.72f),
+    unfocusedPlaceholderColor = PremiumGoldLight.copy(alpha = 0.72f),
+    focusedContainerColor = SapphireDeep.copy(alpha = 0.85f),
+    unfocusedContainerColor = SapphireAbyss.copy(alpha = 0.72f)
+)
+
+@Composable
+fun khutwatiChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = SapphireDeep.copy(alpha = 0.88f),
+    labelColor = PureWhite,
+    selectedContainerColor = PremiumGold,
+    selectedLabelColor = SapphireAbyss,
+    iconColor = GoldSpecular,
+    selectedLeadingIconColor = SapphireAbyss
+)
+

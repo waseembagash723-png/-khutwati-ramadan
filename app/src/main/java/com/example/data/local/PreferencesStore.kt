@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -71,6 +72,9 @@ class PreferencesStore(private val context: Context) {
         val PRAYER_ASR = stringPreferencesKey("prayer_asr")
         val FAJR_OFFSET = intPreferencesKey("fajr_offset")
         val MAGHRIB_OFFSET = intPreferencesKey("maghrib_offset")
+        val PRAYER_DST = booleanPreferencesKey("prayer_dst")
+        val USE_24H = booleanPreferencesKey("use_24h")
+        val EASTERN_DIGITS = booleanPreferencesKey("eastern_digits")
 
         val QURAN_PAGE = intPreferencesKey("quran_page")
         val QURAN_SURAH = intPreferencesKey("quran_surah")
@@ -91,6 +95,10 @@ class PreferencesStore(private val context: Context) {
         val NOTIF_SALAWAT = booleanPreferencesKey("notif_salawat")
         val NOTIF_SALAWAT_INTERVAL = intPreferencesKey("notif_salawat_interval")
         val NOTIF_LEAD = intPreferencesKey("notif_lead")
+        val NOTIF_PRE_ADHAN = intPreferencesKey("notif_pre_adhan")
+        val NOTIF_SILENT_AFTER = intPreferencesKey("notif_silent_after")
+        val NOTIF_MUEZZIN_ID = stringPreferencesKey("notif_muezzin_id")
+        val UI_SOUND_VOLUME = floatPreferencesKey("ui_sound_volume")
         val QUIET_START = intPreferencesKey("quiet_start")
         val QUIET_END = intPreferencesKey("quiet_end")
     }
@@ -148,7 +156,10 @@ class PreferencesStore(private val context: Context) {
                 method = p[Keys.PRAYER_METHOD] ?: "UMM_AL_QURA",
                 asrJuristic = p[Keys.PRAYER_ASR] ?: "shafi",
                 fajrOffset = (p[Keys.FAJR_OFFSET] ?: 0).toLong(),
-                maghribOffset = (p[Keys.MAGHRIB_OFFSET] ?: 0).toLong()
+                maghribOffset = (p[Keys.MAGHRIB_OFFSET] ?: 0).toLong(),
+                daylightSavingTime = p[Keys.PRAYER_DST] ?: false,
+                use24HourFormat = p[Keys.USE_24H] ?: false,
+                useEasternArabicNumerals = p[Keys.EASTERN_DIGITS] ?: false
             ),
             quranProgress = QuranProgress(
                 currentPage = (p[Keys.QURAN_PAGE] ?: 1).toLong().coerceIn(1L, 604L),
@@ -173,6 +184,10 @@ class PreferencesStore(private val context: Context) {
                 salawatEnabled = p[Keys.NOTIF_SALAWAT] ?: true,
                 salawatIntervalHours = (p[Keys.NOTIF_SALAWAT_INTERVAL] ?: 2).toLong().coerceIn(1L, 6L),
                 leadMinutes = (p[Keys.NOTIF_LEAD] ?: 15).toLong(),
+                preAdhanMinutes = (p[Keys.NOTIF_PRE_ADHAN] ?: 0).toLong(),
+                silentAfterAdhanMinutes = (p[Keys.NOTIF_SILENT_AFTER] ?: 0).toLong(),
+                selectedMuezzinId = p[Keys.NOTIF_MUEZZIN_ID] ?: "makkah_mulla",
+                uiSoundVolume = (p[Keys.UI_SOUND_VOLUME] ?: 0.55f).coerceIn(0f, 1f),
                 quietStartHour = (p[Keys.QUIET_START] ?: 0).toLong(),
                 quietEndHour = (p[Keys.QUIET_END] ?: 3).toLong(),
                 language = lang.code
@@ -238,6 +253,9 @@ class PreferencesStore(private val context: Context) {
             p[Keys.PRAYER_ASR] = settings.asrJuristic
             p[Keys.FAJR_OFFSET] = settings.fajrOffset.toInt()
             p[Keys.MAGHRIB_OFFSET] = settings.maghribOffset.toInt()
+            p[Keys.PRAYER_DST] = settings.daylightSavingTime
+            p[Keys.USE_24H] = settings.use24HourFormat
+            p[Keys.EASTERN_DIGITS] = settings.useEasternArabicNumerals
         }
     }
 
@@ -270,6 +288,10 @@ class PreferencesStore(private val context: Context) {
             p[Keys.NOTIF_SALAWAT] = settings.salawatEnabled
             p[Keys.NOTIF_SALAWAT_INTERVAL] = settings.salawatIntervalHours.toInt().coerceIn(1, 6)
             p[Keys.NOTIF_LEAD] = settings.leadMinutes.toInt()
+            p[Keys.NOTIF_PRE_ADHAN] = settings.preAdhanMinutes.toInt()
+            p[Keys.NOTIF_SILENT_AFTER] = settings.silentAfterAdhanMinutes.toInt()
+            p[Keys.NOTIF_MUEZZIN_ID] = settings.selectedMuezzinId
+            p[Keys.UI_SOUND_VOLUME] = settings.uiSoundVolume.coerceIn(0f, 1f)
             p[Keys.QUIET_START] = settings.quietStartHour.toInt()
             p[Keys.QUIET_END] = settings.quietEndHour.toInt()
         }

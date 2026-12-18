@@ -82,6 +82,7 @@ import com.example.domain.services.MushafVerse
 import com.example.domain.services.QuranCatalog
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldSecondary
+import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.MushafInk
 import com.example.ui.theme.MushafInkDark
 import com.example.ui.theme.MushafParchment
@@ -142,7 +143,7 @@ fun MushafReaderSection(
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            border = BorderStroke(1.2.dp, PremiumGold)
         ) {
             Row(
                 modifier = Modifier
@@ -159,14 +160,14 @@ fun MushafReaderSection(
                         Icon(
                             Icons.Default.TextDecrease,
                             contentDescription = if (isArabic) "تصغير الخط" else "Decrease Font",
-                            tint = EmeraldDeep,
+                            tint = GoldSpecular,
                             modifier = Modifier.size(26.dp)
                         )
                     }
                     Text(
                         text = "${fontSizeSp.toInt()}",
                         style = MaterialTheme.typography.titleMedium,
-                        color = EmeraldDeep,
+                        color = PureWhite,
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(
@@ -176,7 +177,7 @@ fun MushafReaderSection(
                         Icon(
                             Icons.Default.TextIncrease,
                             contentDescription = if (isArabic) "تكبير الخط" else "Increase Font",
-                            tint = EmeraldDeep,
+                            tint = GoldSpecular,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -188,14 +189,14 @@ fun MushafReaderSection(
                         .clickable { showJumpDialog = true }
                         .testTag("mushaf_jump_page_chip"),
                     shape = RoundedCornerShape(50),
-                    color = PremiumGoldLight.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, PremiumGold)
+                    color = EmeraldDeep,
+                    border = BorderStroke(1.2.dp, GoldSpecular)
                 ) {
                     Text(
                         text = if (isArabic) "صفحة ${MushafRepository.toArabicIndic(clampedPage)} / ٦٠٤"
                         else "Page $clampedPage / 604",
                         style = MaterialTheme.typography.labelLarge,
-                        color = EmeraldDeep,
+                        color = GoldSpecular,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
@@ -210,7 +211,7 @@ fun MushafReaderSection(
                     Icon(
                         Icons.Default.Fullscreen,
                         contentDescription = if (isArabic) "وضع القراءة الكامل" else "Full Screen Mushaf",
-                        tint = EmeraldDeep
+                        tint = GoldSpecular
                     )
                 }
             }
@@ -265,14 +266,14 @@ fun MushafReaderSection(
                         onPageChanged(target)
                         showJumpDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldDeep)
+                    colors = ButtonDefaults.buttonColors(containerColor = PremiumGold, contentColor = EmeraldDeep)
                 ) {
-                    Text(if (isArabic) "انتقال" else "Go", color = PureWhite)
+                    Text(if (isArabic) "انتقال" else "Go", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showJumpDialog = false }) {
-                    Text(if (isArabic) "إلغاء" else "Cancel")
+                    Text(if (isArabic) "إلغاء" else "Cancel", color = GoldSpecular)
                 }
             }
         )
@@ -487,7 +488,7 @@ private fun MushafSinglePageCard(
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = if (isArabic) "الصفحة السابقة" else "Previous Page",
-                                tint = if (pageNumber > 1) EmeraldDeep else markerColor.copy(alpha = 0.35f)
+                                tint = if (pageNumber > 1) (if (dark) GoldSpecular else EmeraldDeep) else markerColor.copy(alpha = 0.35f)
                             )
                         }
 
@@ -501,7 +502,7 @@ private fun MushafSinglePageCard(
                                 fontFamily = QuranMushafFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = PremiumGold,
+                                color = GoldSpecular,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                             )
                         }
@@ -514,7 +515,7 @@ private fun MushafSinglePageCard(
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                 contentDescription = if (isArabic) "الصفحة التالية" else "Next Page",
-                                tint = if (pageNumber < 604) EmeraldDeep else markerColor.copy(alpha = 0.35f)
+                                tint = if (pageNumber < 604) (if (dark) GoldSpecular else EmeraldDeep) else markerColor.copy(alpha = 0.35f)
                             )
                         }
                     }

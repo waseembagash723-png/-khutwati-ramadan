@@ -54,14 +54,18 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +95,9 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -101,6 +108,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.example.domain.model.NotificationSettings
+import com.example.domain.services.AdhanAudioPlayer
+import com.example.domain.services.MuezzinCatalog
 import com.example.domain.services.TactileFeedback
 import com.example.ui.components.EmeraldLuxuryBackdrop
 import com.example.ui.components.LuxuryTopHeader
@@ -588,33 +597,44 @@ fun ProfileScreen(
     if (exportJson != null) {
         AlertDialog(
             onDismissRequest = onDismissExport,
-            title = { Text(if (isArabic) "بياناتك المصدّرة" else "Exported User Data") },
-            text = { Text(exportJson, style = MaterialTheme.typography.bodySmall) },
-            confirmButton = { Button(onClick = onDismissExport) { Text(strings.confirm) } }
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(if (isArabic) "بياناتك المصدّرة" else "Exported User Data", color = GoldSpecular, fontWeight = FontWeight.Bold) },
+            text = { Text(exportJson, style = MaterialTheme.typography.bodySmall, color = PureWhite) },
+            confirmButton = {
+                Button(
+                    onClick = onDismissExport,
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldSpecular, contentColor = EmeraldDeep)
+                ) { Text(strings.confirm, fontWeight = FontWeight.Bold) }
+            }
         )
     }
 
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(if (isArabic) "تأكيد الحذف" else "Confirm Deletion") },
-            text = { Text(if (isArabic) "سيتم حذف جميع بياناتك وسجلاتك المحفوظة على هذا الجهاز." else "This permanently erases your local Ramadan records on this device.") },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(if (isArabic) "تأكيد الحذف" else "Confirm Deletion", color = GoldSpecular, fontWeight = FontWeight.Bold) },
+            text = { Text(if (isArabic) "سيتم حذف جميع بياناتك وسجلاتك المحفوظة على هذا الجهاز." else "This permanently erases your local Ramadan records on this device.", color = PureWhite) },
             confirmButton = {
                 Button(
                     onClick = {
                         showDeleteConfirm = false
                         onDeleteAllData()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
-                ) { Text(strings.delete) }
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = PureWhite)
+                ) { Text(strings.delete, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(strings.cancel) } }
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(strings.cancel, color = GoldSpecular) } }
         )
     }
 }
 
 // =========================================================================
-// SCREEN 09 — الإعدادات والتنبيهات (Settings & Alerts — Stacked Pearl Pills)
+// SCREEN 09 — الإعدادات وإعدادات الصلوات (Reference Clean Structured Settings)
 // =========================================================================
 @Composable
 fun SettingsScreen(
@@ -627,6 +647,8 @@ fun SettingsScreen(
     onOpenPrivacy: () -> Unit,
     onOpenHelp: () -> Unit,
     onSaveNotificationSettings: (NotificationSettings) -> Unit = {},
+    onUpdatePrayerSettings: (com.example.domain.model.PrayerSettings) -> Unit = {},
+    onUpdateHijriOffset: (Int) -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -636,16 +658,28 @@ fun SettingsScreen(
     val currentLang = bundle.localState.language
     val isArabic = currentLang == AppLanguage.AR
     val notif = bundle.localState.notificationSettings
-
-    val notificationsEnabled = notif.prayersEnabled || notif.adhkarEnabled || notif.salawatEnabled
+    val prayerSettings = bundle.localState.prayerSettings
     val soundEnabled = notif.adhanSoundEnabled
+    val currentHijri = bundle.countdown.hijriDate
+    val hijriDisplay = com.example.domain.services.PrayerTimeCalculator.let { calc ->
+        val base = com.example.domain.services.HijriCalendarService.formatHijriDate(currentHijri, isArabic)
+        if (prayerSettings.useEasternArabicNumerals) calc.toEasternArabicDigits(base) else base
+    }
+
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showHijriDialog by remember { mutableStateOf(false) }
+    var showPreAdhanDialog by remember { mutableStateOf(false) }
+    var showSilentAfterDialog by remember { mutableStateOf(false) }
+    var showMuezzinDialog by remember { mutableStateOf(false) }
+    val adhanPlayback by AdhanAudioPlayer.state.collectAsState()
+    val currentMuezzin = remember(notif.selectedMuezzinId) { MuezzinCatalog.byId(notif.selectedMuezzinId) }
 
     EmeraldLuxuryBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 LuxuryTopHeader(
-                    title = if (isArabic) "الإعدادات" else strings.settingsTitle,
-                    subtitle = if (isArabic) "التنبيهات والصوت واللغة والمظهر" else "Alerts, Sound, Language & Theme",
+                    title = if (isArabic) "إعدادات" else strings.settingsTitle,
+                    subtitle = if (isArabic) "التنبيهات • اللغة • التاريخ الهجري • أوقات الصلاة" else "General & Prayer Times Configuration",
                     onBack = onBack,
                     trailingAction = {
                         Surface(
@@ -663,319 +697,333 @@ fun SettingsScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                    contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
-                    // 1. التنبيهات والإشعارات (Pearl-cream pill + green switch; click row -> full notifications)
+                    // Section 1 Header: إعدادات (General Settings)
                     item {
-                        ThreeDParchmentCard(
+                        SettingsSectionBanner(
+                            title = if (isArabic) "إعدادات" else "General Settings"
+                        )
+                    }
+
+                    // 1. إختيار اللغة
+                    item {
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "إختيار اللغة" else "Select Language",
+                            subtitle = if (isArabic) "العربية" else "English",
+                            isDropdown = true,
+                            onClick = { showLanguageDialog = true },
+                            testTag = "settings_language_row"
+                        )
+                    }
+
+                    // 2. اختيار الموقع
+                    item {
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "اختيار الموقع" else "Select Location",
+                            subtitle = if (isArabic) {
+                                "اختيار المدينة من القائمة أو تلقائياً من نظام تحديد المواقع (${bundle.localState.profile.city})"
+                            } else {
+                                "Choose city from list or auto via GPS (${prayerSettings.cityName})"
+                            },
+                            isDropdown = false,
+                            onClick = onOpenPrayerTimes,
+                            testTag = "settings_location_row"
+                        )
+                    }
+
+                    // 3. ضبط التاريخ الهجري
+                    item {
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "ضبط التاريخ الهجري" else "Adjust Hijri Date",
+                            subtitle = hijriDisplay,
+                            isDropdown = true,
+                            onClick = { showHijriDialog = true },
+                            testTag = "settings_hijri_row"
+                        )
+                    }
+
+                    // 4. التذكير بالأذكار
+                    item {
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "التذكير بالأذكار" else "Adhkar Reminders",
+                            subtitle = if (isArabic) {
+                                "إعدادات تذكير تلقائي بالأذكار (النوم، الصباح، المساء، والاستيقاظ)"
+                            } else {
+                                "Automatic Adhkar reminders (Sleep, Morning, Evening, Wake up)"
+                            },
+                            isDropdown = false,
                             onClick = onOpenNotifications,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_notifications_row"),
-                            cornerRadius = 24.dp
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(SapphireDeep)
-                                            .border(1.dp, PremiumGold, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Notifications, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        text = if (isArabic) "التنبيهات والإشعارات" else "Notifications & Alerts",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = DarkText,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Switch(
-                                    checked = notificationsEnabled,
-                                    onCheckedChange = { checked ->
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        TactileFeedback.playTap(context, soundEnabled)
-                                        onSaveNotificationSettings(
-                                            notif.copy(
-                                                prayersEnabled = checked,
-                                                suhoorEnabled = checked,
-                                                adhkarEnabled = checked,
-                                                salawatEnabled = checked
-                                            )
-                                        )
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = PureWhite,
-                                        checkedTrackColor = ToggleGreenTrack,
-                                        uncheckedThumbColor = PureWhite,
-                                        uncheckedTrackColor = SapphireRoyal.copy(alpha = 0.5f)
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    // 2. صوت التطبيق والاهتزاز (Pearl-cream pill + green switch)
-                    item {
-                        ThreeDParchmentCard(
-                            onClick = {
-                                val next = !soundEnabled
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                TactileFeedback.playTap(context, next)
-                                onSaveNotificationSettings(notif.copy(adhanSoundEnabled = next))
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_sound_row"),
-                            cornerRadius = 24.dp
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(SapphireDeep)
-                                            .border(1.dp, PremiumGold, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        text = if (isArabic) "صوت التطبيق" else "App Sound & Chimes",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = DarkText,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Switch(
-                                    checked = soundEnabled,
-                                    onCheckedChange = { checked ->
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        TactileFeedback.playTap(context, checked)
-                                        onSaveNotificationSettings(notif.copy(adhanSoundEnabled = checked))
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = PureWhite,
-                                        checkedTrackColor = ToggleGreenTrack,
-                                        uncheckedThumbColor = PureWhite,
-                                        uncheckedTrackColor = SapphireRoyal.copy(alpha = 0.5f)
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    // 3. اللغة (< العربية / English >)
-                    item {
-                        ThreeDParchmentCard(
-                            onClick = {
-                                val nextLang = if (isArabic) AppLanguage.EN else AppLanguage.AR
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                TactileFeedback.playTap(context, soundEnabled)
-                                onSelectLanguage(nextLang)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_language_row"),
-                            cornerRadius = 24.dp
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(SapphireDeep)
-                                            .border(1.dp, PremiumGold, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Language, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        text = if (isArabic) "اللغة" else "Language",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = DarkText,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = SapphireDeep,
-                                    border = BorderStroke(1.dp, PremiumGold)
-                                ) {
-                                    Text(
-                                        text = if (isArabic) "< العربية" else "< English",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = GoldSpecular,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // 4. المظهر (الوضع الليلي / نهاري)
-                    item {
-                        ThreeDParchmentCard(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                TactileFeedback.playTap(context, soundEnabled)
-                                onToggleDarkMode(!bundle.localState.darkMode)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_theme_row"),
-                            cornerRadius = 24.dp
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(SapphireDeep)
-                                            .border(1.dp, PremiumGold, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.DarkMode, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(22.dp))
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        text = if (isArabic) "المظهر" else "Appearance",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = DarkText,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = SapphireDeep,
-                                    border = BorderStroke(1.dp, PremiumGold)
-                                ) {
-                                    Text(
-                                        text = if (bundle.localState.darkMode) {
-                                            if (isArabic) "الوضع الليلي" else "Night Mode"
-                                        } else {
-                                            if (isArabic) "ملكي فاتح" else "Royal Light"
-                                        },
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = GoldSpecular,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // 5. الموقع الجغرافي
-                    item {
-                        ParchmentInfoRow(
-                            title = if (isArabic) "الموقع الجغرافي (${bundle.localState.profile.city})" else "Location (${bundle.localState.prayerSettings.cityName})",
-                            icon = Icons.Default.LocationOn,
-                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            onClick = onOpenPrayerTimes
+                            testTag = "settings_adhkar_reminders_row"
                         )
                     }
 
-                    // 6. مشاركة التطبيق
+                    // 5. التوقيت الصيفي
                     item {
-                        ParchmentInfoRow(
-                            title = if (isArabic) "مشاركة التطبيق" else "Share App",
-                            icon = Icons.Default.Share,
-                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            onClick = {
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(
-                                        Intent.EXTRA_TEXT,
-                                        if (isArabic) "تطبيق خُطَّتي الرمضانية — القرآن الكريم، مواقيت الصلاة، القبلة، الأذكار والسبحة بدون نت."
-                                        else "Khutwati Ramadan — Holy Quran, Prayer Times, Qibla, Adhkar & Tasbeeh."
-                                    )
-                                }
-                                context.startActivity(Intent.createChooser(shareIntent, if (isArabic) "مشاركة التطبيق" else "Share App"))
-                            }
+                        ReferenceSwitchRow(
+                            title = if (isArabic) "التوقيت الصيفي" else "Daylight Saving Time",
+                            subtitle = if (isArabic) "سيتم إضافة ساعة واحدة لأوقات الصلاة" else "Adds 1 hour to calculated prayer times",
+                            checked = prayerSettings.daylightSavingTime,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onUpdatePrayerSettings(prayerSettings.copy(daylightSavingTime = enabled))
+                            },
+                            testTag = "settings_dst_row"
                         )
                     }
 
-                    // 7. حول التطبيق والخصوصية
+                    // 6. استخدام تنسيق 24 ساعة
                     item {
-                        ParchmentInfoRow(
+                        val exampleTime = if (prayerSettings.use24HourFormat) {
+                            if (prayerSettings.useEasternArabicNumerals) "١٣:٠٠" else "13:00"
+                        } else {
+                            if (prayerSettings.useEasternArabicNumerals) "١:٠٠ م" else "1:00 PM"
+                        }
+                        ReferenceSwitchRow(
+                            title = if (isArabic) "استخدام تنسيق 24 ساعة" else "Use 24-Hour Format",
+                            subtitle = exampleTime,
+                            checked = prayerSettings.use24HourFormat,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onUpdatePrayerSettings(prayerSettings.copy(use24HourFormat = enabled))
+                            },
+                            testTag = "settings_24h_row"
+                        )
+                    }
+
+                    // 7. الأرقام العربية الشرقية
+                    item {
+                        ReferenceSwitchRow(
+                            title = if (isArabic) "الأرقام العربية الشرقية" else "Eastern Arabic Numerals",
+                            subtitle = if (prayerSettings.useEasternArabicNumerals) "٠,١,٢,٣,..." else "0,1,2,3,...",
+                            checked = prayerSettings.useEasternArabicNumerals,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onUpdatePrayerSettings(prayerSettings.copy(useEasternArabicNumerals = enabled))
+                            },
+                            testTag = "settings_eastern_digits_row"
+                        )
+                    }
+
+                    // Section 2 Header: إعدادات الصلوات (Prayer Settings)
+                    item {
+                        SettingsSectionBanner(
+                            title = if (isArabic) "إعدادات الصلوات" else "Prayer Settings"
+                        )
+                    }
+
+                    // 8. حساب أوقات الصلوات
+                    item {
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "حساب أوقات الصلوات" else "Prayer Time Calculation",
+                            subtitle = if (isArabic) {
+                                "طريقة الحساب، المذهب الفقهي، التوقيت الصيفي، ضبط أوقات الصلاة"
+                            } else {
+                                "Calculation method, Asr madhab, DST, manual adjustments"
+                            },
+                            isDropdown = false,
+                            onClick = onOpenPrayerTimes,
+                            testTag = "settings_prayer_calc_row"
+                        )
+                    }
+
+                    // 9. تفعيل الأذان
+                    item {
+                        ReferenceSwitchRow(
+                            title = if (isArabic) "تفعيل الأذان" else "Enable Adhan",
+                            subtitle = if (notif.prayersEnabled) {
+                                if (isArabic) "مفعّل للصلوات الخمس" else "Enabled for daily prayers"
+                            } else {
+                                if (isArabic) "متوقف مؤقتاً" else "Muted"
+                            },
+                            checked = notif.prayersEnabled,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onSaveNotificationSettings(notif.copy(prayersEnabled = enabled, suhoorEnabled = enabled))
+                            },
+                            testTag = "settings_adhan_enable_row"
+                        )
+                    }
+
+                    // 9b. اختيار صوت المؤذن (الحرم المكي)
+                    item {
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "صوت المؤذن — الحرم المكي" else "Muezzin Voice — Makkah",
+                            subtitle = if (isArabic) "${currentMuezzin.nameAr} (${currentMuezzin.subtitleAr})" else "${currentMuezzin.nameEn} (${currentMuezzin.subtitleEn})",
+                            isDropdown = true,
+                            onClick = { showMuezzinDialog = true },
+                            testTag = "settings_muezzin_row"
+                        )
+                    }
+
+                    // 10. منبه قبل الأذان
+                    item {
+                        val preSub = if (notif.preAdhanMinutes <= 0L) {
+                            if (isArabic) "إيقاف" else "Off"
+                        } else {
+                            if (isArabic) "قبل الأذان بـ ${notif.preAdhanMinutes} دقيقة" else "${notif.preAdhanMinutes} min before Adhan"
+                        }
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "منبه قبل الأذان" else "Pre-Adhan Reminder",
+                            subtitle = preSub,
+                            isDropdown = false,
+                            onClick = { showPreAdhanDialog = true },
+                            testTag = "settings_pre_adhan_row"
+                        )
+                    }
+
+                    // 11. وضع الصامت بعد الآذان
+                    item {
+                        val silentSub = if (notif.silentAfterAdhanMinutes <= 0L) {
+                            if (isArabic) "إيقاف" else "Off"
+                        } else {
+                            if (isArabic) "صامت لمدة ${notif.silentAfterAdhanMinutes} دقيقة بعد الآذان" else "Silent for ${notif.silentAfterAdhanMinutes} min after Adhan"
+                        }
+                        ReferencePreferenceRow(
+                            title = if (isArabic) "وضع الصامت بعد الآذان" else "Silent Mode After Adhan",
+                            subtitle = silentSub,
+                            isDropdown = false,
+                            onClick = { showSilentAfterDialog = true },
+                            testTag = "settings_silent_after_row"
+                        )
+                    }
+
+                    // Section 3 Header: المظهر والتطبيق
+                    item {
+                        SettingsSectionBanner(
+                            title = if (isArabic) "المظهر والصوت والتطبيق" else "Appearance, Sound & App"
+                        )
+                    }
+
+                    // 12. المظهر (الوضع الليلي)
+                    item {
+                        ReferenceSwitchRow(
+                            title = if (isArabic) "الوضع الليلي / الداكن" else "Night / Dark Mode",
+                            subtitle = if (bundle.localState.darkMode) {
+                                if (isArabic) "مفعّل (داكن مريح للعين)" else "Enabled (Deep Night Sapphire)"
+                            } else {
+                                if (isArabic) "الوضع الملكي الواضح" else "Royal Sapphire Mode"
+                            },
+                            checked = bundle.localState.darkMode,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, soundEnabled)
+                                onToggleDarkMode(enabled)
+                            },
+                            testTag = "settings_theme_row"
+                        )
+                    }
+
+                    // 13. صوت التطبيق والأزرار
+                    item {
+                        ReferenceSwitchRow(
+                            title = if (isArabic) "صوت التطبيق والاهتزاز" else "App Sound & Chimes",
+                            subtitle = if (soundEnabled) {
+                                if (isArabic) "نغمة هادئة رسمية للقائمة والأزرار" else "Calm formal chimes for menu & buttons"
+                            } else {
+                                if (isArabic) "صامت" else "Silent"
+                            },
+                            checked = soundEnabled,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                TactileFeedback.playTap(context, enabled)
+                                onSaveNotificationSettings(notif.copy(adhanSoundEnabled = enabled))
+                            },
+                            testTag = "settings_sound_row"
+                        )
+                    }
+
+                    // 13b. خفض وضبط مستوى صوت الأزرار والنغمة
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SapphireRoyal.copy(alpha = 0.28f))
+                                .padding(horizontal = 20.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isArabic) "مستوى صوت الأزرار والنغمة" else "Button & Menu Sound Level",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = GoldSpecular,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${(notif.uiSoundVolume * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            Slider(
+                                value = notif.uiSoundVolume,
+                                onValueChange = { v ->
+                                    TactileFeedback.uiVolumeScale = v
+                                    onSaveNotificationSettings(notif.copy(uiSoundVolume = v))
+                                },
+                                valueRange = 0f..1f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = GoldSpecular,
+                                    activeTrackColor = GoldSpecular,
+                                    inactiveTrackColor = PureWhite.copy(alpha = 0.25f)
+                                )
+                            )
+                        }
+                        HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f), thickness = 1.dp)
+                    }
+
+                    // 14. حول التطبيق والخصوصية
+                    item {
+                        ReferencePreferenceRow(
                             title = if (isArabic) "حول التطبيق والخصوصية" else strings.privacyTitle,
-                            icon = Icons.Default.Info,
-                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            onClick = onOpenPrivacy
+                            subtitle = if (isArabic) "تطبيق يعمل محلياً دون الحاجة لتسجيل الدخول" else "Offline-first private data",
+                            isDropdown = false,
+                            onClick = onOpenPrivacy,
+                            testTag = "settings_privacy_row"
                         )
                     }
 
-                    // 8. المساعدة والدعم
+                    // 15. المساعدة والدعم
                     item {
-                        ParchmentInfoRow(
+                        ReferencePreferenceRow(
                             title = strings.helpSupportTitle,
-                            icon = Icons.AutoMirrored.Filled.HelpOutline,
-                            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            onClick = onOpenHelp
+                            subtitle = if (isArabic) "الأسئلة الشائعة وطريقة الاستخدام" else "FAQ & Quick Guide",
+                            isDropdown = false,
+                            onClick = onOpenHelp,
+                            testTag = "settings_help_row"
                         )
                     }
 
-                    // 9. حفظ التغييرات / إعدادات التنبيهات الكاملة
+                    // Save Button
                     item {
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(14.dp))
                         ThreeDGoldPillButton(
-                            text = if (isArabic) "حفظ التغييرات" else "Save Changes",
+                            text = if (isArabic) "حفظ الإعدادات" else "Save Settings",
                             icon = Icons.Default.Check,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 TactileFeedback.playMilestoneChime(context, soundEnabled)
                                 onSaveNotificationSettings(notif)
+                                onUpdatePrayerSettings(prayerSettings)
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
-                                        if (isArabic) "تم حفظ جميع التغييرات وتحديث التنبيهات" else "All settings & alerts saved"
+                                        if (isArabic) "تم حفظ جميع الإعدادات وتحديث المواقيت" else "All settings & prayer times updated"
                                     )
                                 }
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
                                 .testTag("settings_save_btn")
                         )
-                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
@@ -987,6 +1035,367 @@ fun SettingsScreen(
                     .padding(16.dp)
             )
         }
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(if (isArabic) "إختيار اللغة" else "Select Language", color = GoldSpecular, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(AppLanguage.AR to "العربية", AppLanguage.EN to "English").forEach { (langOption, label) ->
+                        Surface(
+                            onClick = {
+                                onSelectLanguage(langOption)
+                                showLanguageDialog = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (currentLang == langOption) SapphireRoyal else SapphireAbyss,
+                            border = BorderStroke(1.2.dp, if (currentLang == langOption) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (currentLang == langOption) GoldSpecular else PureWhite,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) { Text(strings.cancel, color = GoldSpecular) }
+            }
+        )
+    }
+
+    if (showHijriDialog) {
+        val currentOffset = bundle.localState.profile.ramadanStartOffset.toInt()
+        AlertDialog(
+            onDismissRequest = { showHijriDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(if (isArabic) "ضبط التاريخ الهجري" else "Adjust Hijri Date", color = GoldSpecular, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (-2..2).forEach { off ->
+                        val label = when {
+                            off == 0 -> if (isArabic) "تلقائي (0 يوم)" else "Default (0 days)"
+                            off > 0 -> if (isArabic) "+$off يوم" else "+$off day(s)"
+                            else -> if (isArabic) "$off يوم" else "$off day(s)"
+                        }
+                        Surface(
+                            onClick = {
+                                onUpdateHijriOffset(off)
+                                showHijriDialog = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (currentOffset == off) SapphireRoyal else SapphireAbyss,
+                            border = BorderStroke(1.2.dp, if (currentOffset == off) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (currentOffset == off) GoldSpecular else PureWhite,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHijriDialog = false }) { Text(strings.cancel, color = GoldSpecular) }
+            }
+        )
+    }
+
+    if (showPreAdhanDialog) {
+        AlertDialog(
+            onDismissRequest = { showPreAdhanDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(if (isArabic) "منبه قبل الأذان" else "Pre-Adhan Reminder", color = GoldSpecular, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0L, 5L, 10L, 15L, 20L).forEach { mins ->
+                        val label = if (mins == 0L) (if (isArabic) "إيقاف" else "Off")
+                        else if (isArabic) "قبل الأذان بـ $mins دقيقة" else "$mins minutes before Adhan"
+                        val selected = notif.preAdhanMinutes == mins
+                        Surface(
+                            onClick = {
+                                onSaveNotificationSettings(notif.copy(preAdhanMinutes = mins))
+                                showPreAdhanDialog = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) SapphireRoyal else SapphireAbyss,
+                            border = BorderStroke(1.2.dp, if (selected) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (selected) GoldSpecular else PureWhite,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPreAdhanDialog = false }) { Text(strings.cancel, color = GoldSpecular) }
+            }
+        )
+    }
+
+    if (showSilentAfterDialog) {
+        AlertDialog(
+            onDismissRequest = { showSilentAfterDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = { Text(if (isArabic) "وضع الصامت بعد الآذان" else "Silent Mode After Adhan", color = GoldSpecular, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0L, 10L, 15L, 20L, 30L).forEach { mins ->
+                        val label = if (mins == 0L) (if (isArabic) "إيقاف" else "Off")
+                        else if (isArabic) "صامت لمدة $mins دقيقة بعد الآذان" else "Silent for $mins min after Adhan"
+                        val selected = notif.silentAfterAdhanMinutes == mins
+                        Surface(
+                            onClick = {
+                                onSaveNotificationSettings(notif.copy(silentAfterAdhanMinutes = mins))
+                                showSilentAfterDialog = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) SapphireRoyal else SapphireAbyss,
+                            border = BorderStroke(1.2.dp, if (selected) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (selected) GoldSpecular else PureWhite,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSilentAfterDialog = false }) { Text(strings.cancel, color = GoldSpecular) }
+            }
+        )
+    }
+
+    if (showMuezzinDialog) {
+        AlertDialog(
+            onDismissRequest = { showMuezzinDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = GoldSpecular,
+            textContentColor = PureWhite,
+            title = {
+                Text(
+                    if (isArabic) "أصوات أذان الحرم المكي" else "Al-Haram al-Makki Voices",
+                    color = GoldSpecular,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MuezzinCatalog.voices.forEach { voice ->
+                        val selected = notif.selectedMuezzinId == voice.id
+                        val isPlayingThis = adhanPlayback.isPlaying && adhanPlayback.playingMuezzinId == voice.id
+                        Surface(
+                            onClick = {
+                                onSaveNotificationSettings(notif.copy(selectedMuezzinId = voice.id))
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) SapphireRoyal else SapphireAbyss,
+                            border = BorderStroke(1.2.dp, if (selected) GoldSpecular else PremiumGold.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (isArabic) voice.nameAr else voice.nameEn,
+                                        color = if (selected) GoldSpecular else PureWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (isArabic) voice.subtitleAr else voice.subtitleEn,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = PremiumGoldLight
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { AdhanAudioPlayer.toggle(context, voice.id) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlayingThis) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                        contentDescription = null,
+                                        tint = GoldSpecular
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMuezzinDialog = false }) { Text(strings.confirm, color = GoldSpecular) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsSectionBanner(title: String) {
+    Surface(
+        color = SapphireAbyss.copy(alpha = 0.72f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = GoldSpecular,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+            HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f), thickness = 1.dp)
+        }
+    }
+}
+
+@Composable
+private fun ReferencePreferenceRow(
+    title: String,
+    subtitle: String,
+    isDropdown: Boolean,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SapphireRoyal.copy(alpha = 0.34f))
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PureWhite,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PremiumGoldLight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            // Translucent Frosted Glass Circular Indicator Badge
+            Surface(
+                shape = CircleShape,
+                color = SapphireAbyss.copy(alpha = 0.56f),
+                border = BorderStroke(1.3.dp, PureWhite.copy(alpha = 0.48f)),
+                shadowElevation = 4.dp,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isDropdown) Icons.Default.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = GoldSpecular,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f), thickness = 1.dp)
+    }
+}
+
+@Composable
+private fun ReferenceSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SapphireRoyal.copy(alpha = 0.34f))
+            .minimumInteractiveComponentSize()
+            .clickable { onCheckedChange(!checked) }
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PureWhite,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PremiumGoldLight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = PureWhite,
+                    checkedTrackColor = ToggleGreenTrack,
+                    uncheckedThumbColor = PureWhite.copy(alpha = 0.85f),
+                    uncheckedTrackColor = SapphireAbyss.copy(alpha = 0.65f)
+                )
+            )
+        }
+        HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f), thickness = 1.dp)
     }
 }
 

@@ -67,16 +67,16 @@ object HijriCalendarService {
             hijriMonthsEn.getOrElse(hijri.month - 1) { "Ramadan" }
         }
         return if (isArabic) {
-            "${hijri.day} $monthName ${hijri.year} هـ"
+            "%02d %s %d".format(java.util.Locale.US, hijri.day, monthName, hijri.year)
         } else {
-            "${hijri.day} $monthName ${hijri.year} AH"
+            "%02d %s %d AH".format(java.util.Locale.US, hijri.day, monthName, hijri.year)
         }
     }
 
     fun formatGregorianDate(cal: Calendar, isArabic: Boolean): String {
         val locale = if (isArabic) Locale("ar") else Locale.ENGLISH
-        val fmt = SimpleDateFormat("yyyy-MM-dd", locale)
-        return if (isArabic) "${fmt.format(cal.time)} م" else fmt.format(cal.time)
+        val fmt = SimpleDateFormat(if (isArabic) "EEEE dd MMMM yyyy" else "EEEE, dd MMM yyyy", locale)
+        return fmt.format(cal.time)
     }
 
     /**

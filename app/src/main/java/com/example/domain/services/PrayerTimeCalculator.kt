@@ -109,15 +109,16 @@ object PrayerTimeCalculator {
             return ((raw % 1440) + 1440) % 1440
         }
 
-        val fajr = toMins(fajrH, settings.fajrOffset.toInt())
-        val sunrise = toMins(sunriseH)
-        val dhuhr = toMins(dhuhrH, 1)
-        val asr = toMins(asrH)
-        val maghrib = toMins(sunsetH, settings.maghribOffset.toInt())
+        val dstOffset = if (settings.daylightSavingTime) 60 else 0
+        val fajr = toMins(fajrH, settings.fajrOffset.toInt() + dstOffset)
+        val sunrise = toMins(sunriseH, dstOffset)
+        val dhuhr = toMins(dhuhrH, 1 + dstOffset)
+        val asr = toMins(asrH, dstOffset)
+        val maghrib = toMins(sunsetH, settings.maghribOffset.toInt() + dstOffset)
         val isha = if (method.ishaMinutesAfterMaghrib != null) {
             (maghrib + method.ishaMinutesAfterMaghrib) % 1440
         } else {
-            toMins(ishaH)
+            toMins(ishaH, dstOffset)
         }
 
         return PrayerTimesResult(
@@ -188,20 +189,47 @@ object PrayerTimeCalculator {
         return if (res < 0) res + 24.0 else res
     }
 
-    fun formatMinutes(minutes: Int, isArabic: Boolean): String {
+    fun toEasternArabicDigits(input: String): String {
+        val eastern = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+        return buildString(input.length) {
+            for (ch in input) {
+                if (ch in '0'..'9') append(eastern[ch - '0']) else append(ch)
+            }
+        }
+    }
+
+    fun formatClockMinutes(
+        minutes: Int,
+        isArabic: Boolean,
+        use24Hour: Boolean = false,
+        useEasternDigits: Boolean = false,
+        includeSuffix: Boolean = false
+    ): String {
         val m = ((minutes % 1440) + 1440) % 1440
         val h24 = m / 60
         val min = m % 60
-        val h12 = when {
-            h24 == 0 -> 12
-            h24 > 12 -> h24 - 12
-            else -> h24
-        }
-        val suffix = if (isArabic) {
-            if (h24 < 12) "ص" else "م"
+        val base = if (use24Hour) {
+            "%02d:%02d".format(java.util.Locale.US, h24, min)
         } else {
-            if (h24 < 12) "AM" else "PM"
+            val h12 = when {
+                h24 == 0 -> 12
+                h24 > 12 -> h24 - 12
+                else -> h24
+            }
+            if (includeSuffix) {
+                val suffix = if (isArabic) {
+                    if (h24 < 12) "ص" else "م"
+                } else {
+                    if (h24 < 12) "AM" else "PM"
+                }
+                "%d:%02d %s".format(java.util.Locale.US, h12, min, suffix)
+            } else {
+                "%d:%02d".format(java.util.Locale.US, h12, min)
+            }
         }
-        return "%02d:%02d %s".format(h12, min, suffix)
+        return if (useEasternDigits) toEasternArabicDigits(base) else base
     }
+
+    fun formatMinutes(minutes: Int, isArabic: Boolean): String =
+        formatClockMinutes(minutes, isArabic, use24Hour = false, useEasternDigits = false, includeSuffix = true)
 }

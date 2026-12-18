@@ -77,6 +77,8 @@ import com.example.localization.AppStrings
 import com.example.ui.components.GoldPrimaryButton
 import com.example.ui.components.KhutwatiHeader
 import com.example.ui.components.ScheduleTimelineCard
+import com.example.ui.components.khutwatiChipColors
+import com.example.ui.components.khutwatiTextFieldColors
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
@@ -471,9 +473,10 @@ fun OnboardingWizardScreen(
                         label = { Text(strings.yourNameLabel) },
                         modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input"),
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = khutwatiTextFieldColors()
                     )
-                    Text(strings.cityLabel, style = MaterialTheme.typography.titleMedium)
+                    Text(strings.cityLabel, style = MaterialTheme.typography.titleMedium, color = GoldSpecular, fontWeight = FontWeight.Bold)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -483,11 +486,8 @@ fun OnboardingWizardScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { selectedCity = city },
-                                label = { Text(if (isArabic) city.nameAr else city.nameEn) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmeraldDeep,
-                                    selectedLabelColor = PureWhite
-                                )
+                                label = { Text(if (isArabic) city.nameAr else city.nameEn, fontWeight = FontWeight.Bold) },
+                                colors = khutwatiChipColors()
                             )
                         }
                     }
@@ -519,31 +519,25 @@ fun OnboardingWizardScreen(
                                         "complete_quran_3" -> khatmaTarget = 3
                                     }
                                 },
-                                label = { Text(label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmeraldDeep,
-                                    selectedLabelColor = PureWhite
-                                )
+                                label = { Text(label, fontWeight = FontWeight.Bold) },
+                                colors = khutwatiChipColors()
                             )
                         }
                     }
                 }
                 3 -> {
-                    Text(strings.khatmaTargetLabel, style = MaterialTheme.typography.titleMedium)
+                    Text(strings.khatmaTargetLabel, style = MaterialTheme.typography.titleMedium, color = GoldSpecular, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(1, 2, 3).forEach { k ->
                             FilterChip(
                                 selected = khatmaTarget == k,
                                 onClick = { khatmaTarget = k },
-                                label = { Text("$k ${if (isArabic) "ختمة" else "Khatma"}") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmeraldDeep,
-                                    selectedLabelColor = PureWhite
-                                )
+                                label = { Text("$k ${if (isArabic) "ختمة" else "Khatma"}", fontWeight = FontWeight.Bold) },
+                                colors = khutwatiChipColors()
                             )
                         }
                     }
-                    Text(strings.intensityLabel, style = MaterialTheme.typography.titleMedium)
+                    Text(strings.intensityLabel, style = MaterialTheme.typography.titleMedium, color = GoldSpecular, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(
                             "light" to (if (isArabic) "خفيف" else "Light"),
@@ -553,11 +547,8 @@ fun OnboardingWizardScreen(
                             FilterChip(
                                 selected = intensity == code,
                                 onClick = { intensity = code },
-                                label = { Text(label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = EmeraldDeep,
-                                    selectedLabelColor = PureWhite
-                                )
+                                label = { Text(label, fontWeight = FontWeight.Bold) },
+                                colors = khutwatiChipColors()
                             )
                         }
                     }
@@ -575,10 +566,11 @@ fun OnboardingWizardScreen(
                 if (step > 0) {
                     OutlinedButton(
                         onClick = { step-- },
+                        border = BorderStroke(1.2.dp, PremiumGold),
                         modifier = Modifier.weight(1f).height(50.dp),
                         shape = RoundedCornerShape(25.dp)
                     ) {
-                        Text(strings.backBtn)
+                        Text(strings.backBtn, color = PureWhite, fontWeight = FontWeight.Bold)
                     }
                 }
                 GoldPrimaryButton(
@@ -645,7 +637,7 @@ private fun HourSliderCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(label, style = MaterialTheme.typography.titleMedium)
+                Text(label, style = MaterialTheme.typography.titleMedium, color = PureWhite)
                 Text(
                     text = if (suffix == ":00") "%02d:00".format(value) else "$value $suffix",
                     style = MaterialTheme.typography.titleMedium,
@@ -677,7 +669,7 @@ private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = PureWhite)
             Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }

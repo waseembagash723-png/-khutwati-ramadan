@@ -164,7 +164,7 @@ class KhutwatiViewModel(
         val hijri = HijriCalendarService.gregorianToHijri(cal, offset)
         val currentRamadanDay = HijriCalendarService.currentRamadanDay(cal, offset, totalDays)
         val prayers = PrayerTimeCalculator.calculate(p1.local.prayerSettings, cal)
-        val countdown = computeCountdown(cal, prayers, hijri, currentRamadanDay)
+        val countdown = computeCountdown(cal, prayers, hijri, currentRamadanDay, p1.local.prayerSettings)
 
         DashboardUiBundle(
             localState = p1.local,
@@ -445,6 +445,13 @@ class KhutwatiViewModel(
         viewModelScope.launch {
             prefsStore.savePrayerSettings(settings)
             regeneratePlan()
+        }
+    }
+
+    fun setHijriDayOffset(offset: Int) {
+        viewModelScope.launch {
+            val current = prefsStore.stateFlow.first().profile
+            prefsStore.saveProfile(current.copy(ramadanStartOffset = offset.coerceIn(-2, 2).toLong()))
         }
     }
 
@@ -837,7 +844,8 @@ class KhutwatiViewModel(
         cal: Calendar,
         prayers: PrayerTimesResult,
         hijri: HijriDate,
-        ramadanDay: Int
+        ramadanDay: Int,
+        prayerSettings: PrayerSettings
     ): CountdownState {
         val nowSec = cal.get(Calendar.HOUR_OF_DAY) * 3600 +
             cal.get(Calendar.MINUTE) * 60 +
@@ -867,6 +875,7 @@ class KhutwatiViewModel(
         val nh = nextDiffSec / 3600
         val nm = (nextDiffSec % 3600) / 60
         val ns = nextDiffSec % 60
+        val rawCd = "%02d:%02d:%02d".format(java.util.Locale.US, nh, nm, ns)
 
         return CountdownState(
             iftarHours = iftarDiffSec / 3600,
@@ -874,9 +883,13 @@ class KhutwatiViewModel(
             iftarSeconds = iftarDiffSec % 60,
             nextPrayerNameEn = next.second,
             nextPrayerNameAr = next.third,
-            nextPrayerTimeEn = PrayerTimeCalculator.formatMinutes(next.first, false),
-            nextPrayerTimeAr = PrayerTimeCalculator.formatMinutes(next.first, true),
-            nextPrayerCountdown = "%02d:%02d:%02d".format(nh, nm, ns),
+            nextPrayerTimeEn = PrayerTimeCalculator.formatClockMinutes(
+                next.first, false, prayerSettings.use24HourFormat, prayerSettings.useEasternArabicNumerals, includeSuffix = true
+            ),
+            nextPrayerTimeAr = PrayerTimeCalculator.formatClockMinutes(
+                next.first, true, prayerSettings.use24HourFormat, prayerSettings.useEasternArabicNumerals, includeSuffix = true
+            ),
+            nextPrayerCountdown = if (prayerSettings.useEasternArabicNumerals) PrayerTimeCalculator.toEasternArabicDigits(rawCd) else rawCd,
             currentTimeMinutes = nowSec / 60,
             hijriDate = hijri,
             ramadanDay = ramadanDay,

@@ -6,7 +6,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,9 @@ import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,21 +48,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.domain.model.AiChatMessage
 import com.example.domain.model.AiScheduleProposal
 import com.example.domain.model.AppLanguage
@@ -72,12 +87,16 @@ import com.example.ui.components.KhutwatiHeader
 import com.example.ui.components.QuickStatusChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.SwitchDefaults
+import com.example.domain.services.AdhanAudioPlayer
+import com.example.domain.services.MuezzinCatalog
 import com.example.domain.services.TactileFeedback
 import com.example.ui.components.EmeraldLuxuryBackdrop
 import com.example.ui.components.LuxuryTopHeader
 import com.example.ui.components.ThreeDEmeraldCard
 import com.example.ui.components.ThreeDGoldPillButton
 import com.example.ui.components.ThreeDParchmentCard
+import com.example.ui.components.khutwatiChipColors
+import com.example.ui.components.khutwatiTextFieldColors
 import com.example.ui.theme.DarkText
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldMidnight
@@ -145,7 +164,8 @@ fun AiAssistantScreen(
                 FilterChip(
                     selected = false,
                     onClick = { onSendMessage(prompt, prompt.contains("جدول") || prompt.contains("plan", true) || prompt.contains("schedule", true)) },
-                    label = { Text(prompt, maxLines = 1) }
+                    label = { Text(prompt, maxLines = 1, fontWeight = FontWeight.Bold) },
+                    colors = khutwatiChipColors()
                 )
             }
         }
@@ -252,7 +272,8 @@ fun AiAssistantScreen(
                     placeholder = { Text(strings.aiPlaceholder) },
                     modifier = Modifier.weight(1f).testTag("ai_prompt_input"),
                     maxLines = 3,
-                    shape = RoundedCornerShape(24.dp)
+                    shape = RoundedCornerShape(24.dp),
+                    colors = khutwatiTextFieldColors()
                 )
                 Spacer(Modifier.width(8.dp))
                 IconButton(
@@ -330,18 +351,19 @@ fun LastTenNightsScreen(
                         Text(
                             text = if (isArabic) "خطة قيام الليل والتهجد" else "Tahajjud & Worship Intensification",
                             style = MaterialTheme.typography.titleMedium,
+                            color = GoldSpecular,
                             fontWeight = FontWeight.Bold
                         )
                         val fajrMinus45 = PrayerTimeCalculator.formatMinutes((bundle.prayerTimes.fajrMinutes - 75).coerceAtLeast(0), isArabic)
                         val fajr = PrayerTimeCalculator.formatMinutes(bundle.prayerTimes.fajrMinutes, isArabic)
-                        Text(if (isArabic) "• صلاة التهجد والوتر: $fajrMinus45 — الفجر ($fajr)" else "• Tahajjud & Witr: $fajrMinus45 — Fajr ($fajr)")
-                        Text(if (isArabic) "• ورد قرآن مضاعف + استغفار بالأسحار" else "• Double Quran target + pre-dawn Istighfar")
+                        Text(if (isArabic) "• صلاة التهجد والوتر: $fajrMinus45 — الفجر ($fajr)" else "• Tahajjud & Witr: $fajrMinus45 — Fajr ($fajr)", color = PureWhite)
+                        Text(if (isArabic) "• ورد قرآن مضاعف + استغفار بالأسحار" else "• Double Quran target + pre-dawn Istighfar", color = PremiumGoldLight)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(if (isArabic) "تخطيط الاعتكاف" else "I'tikaf Planning Mode")
+                            Text(if (isArabic) "تخطيط الاعتكاف" else "I'tikaf Planning Mode", color = PureWhite, fontWeight = FontWeight.Bold)
                             Switch(checked = itikafPlanned, onCheckedChange = { itikafPlanned = it })
                         }
                     }
@@ -351,8 +373,13 @@ fun LastTenNightsScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GoldPrimaryButton(text = strings.continueReading, onClick = onOpenQuran, modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = onOpenAdhkar, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp)) {
-                        Text(strings.adhkarTitle)
+                    OutlinedButton(
+                        onClick = onOpenAdhkar,
+                        border = BorderStroke(1.2.dp, PremiumGold),
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = RoundedCornerShape(26.dp)
+                    ) {
+                        Text(strings.adhkarTitle, color = GoldSpecular, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -407,8 +434,8 @@ fun EidModeScreen(
                 Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${strings.completedLabel}: $completedActivities", fontWeight = FontWeight.Bold, color = SuccessGreen)
-                        Text("${strings.pagesReadLabel}: $totalQuran", fontWeight = FontWeight.Bold)
-                        Text("${strings.charityTrackerTitle}: ${"%.2f".format(totalCharity)}", fontWeight = FontWeight.Bold)
+                        Text("${strings.pagesReadLabel}: $totalQuran", fontWeight = FontWeight.Bold, color = PureWhite)
+                        Text("${strings.charityTrackerTitle}: ${"%.2f".format(totalCharity)}", fontWeight = FontWeight.Bold, color = GoldSpecular)
                     }
                 }
             }
@@ -453,7 +480,77 @@ fun NotificationsScreen(
                 onBack = onBack
             )
 
+            val adhanPlayback by AdhanAudioPlayer.state.collectAsState()
+            val sanctuaryCards = listOf(
+                Triple(R.drawable.img_bait_al_maqdis, if (isArabic) "بيت المقدس" else "Bait al-Maqdis", if (isArabic) "إشعارات الأذكار والصلوات" else "Adhkar & Prayer Alerts"),
+                Triple(R.drawable.img_haram_makki, if (isArabic) "الحرم المكي" else "Al-Haram al-Makki", if (isArabic) "إشعارات الأذان والمواقيت" else "Makkah Adhan Alerts"),
+                Triple(R.drawable.img_masjid_nabawi, if (isArabic) "المسجد النبوي" else "Al-Masjid an-Nabawi", if (isArabic) "الصلاة على النبي ﷺ" else "Salawat Reminders ﷺ")
+            )
+
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Crisp High-Resolution Sanctuary Notification Preview Strip
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = if (isArabic) "صور الإشعارات والتنبيهات الواضحة" else "High-Resolution Notification Visuals",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = GoldSpecular,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                items(sanctuaryCards) { (imgRes, label, desc) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .width(210.dp)
+                                            .height(118.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .border(1.2.dp, GoldSpecular.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+                                    ) {
+                                        Image(
+                                            painter = painterResource(imgRes),
+                                            contentDescription = label,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        listOf(Color.Transparent, Color(0xCC0D1B2A))
+                                                    )
+                                                )
+                                        )
+                                        Column(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomStart)
+                                                .padding(10.dp)
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = GoldSpecular,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                            Text(
+                                                text = desc,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = PureWhite,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     NotifToggleCard(if (isArabic) "تنبيهات الصلاة والمؤذن" else "Prayer & Muezzin Alerts", cfg.prayersEnabled) {
                         TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
@@ -522,6 +619,100 @@ fun NotificationsScreen(
                                                 )
                                             }
                                         )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = if (isArabic) "مستوى صوت الأزرار والنغمة الرسمية" else "Official UI & Button Sound Volume",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = GoldSpecular,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${(cfg.uiSoundVolume * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            Slider(
+                                value = cfg.uiSoundVolume,
+                                onValueChange = { vol ->
+                                    TactileFeedback.uiVolumeScale = vol
+                                    cfg = cfg.copy(uiSoundVolume = vol)
+                                },
+                                onValueChangeFinished = {
+                                    onSaveSettings(cfg)
+                                    TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                                },
+                                valueRange = 0f..1f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = GoldSpecular,
+                                    activeTrackColor = GoldSpecular,
+                                    inactiveTrackColor = PureWhite.copy(alpha = 0.25f)
+                                )
+                            )
+                            Text(
+                                text = if (isArabic) "اختر صوت المؤذن (الحرم المكي):" else "Select Al-Haram al-Makki Voice:",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = GoldSpecular,
+                                fontWeight = FontWeight.Bold
+                            )
+                            MuezzinCatalog.voices.forEach { voice ->
+                                val selected = cfg.selectedMuezzinId == voice.id
+                                val isPlayingThis = adhanPlayback.isPlaying && adhanPlayback.playingMuezzinId == voice.id
+                                Surface(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, cfg.adhanSoundEnabled)
+                                        cfg = cfg.copy(selectedMuezzinId = voice.id)
+                                        onSaveSettings(cfg)
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selected) EmeraldDeep.copy(alpha = 0.85f) else EmeraldMidnight.copy(alpha = 0.45f),
+                                    border = BorderStroke(1.dp, if (selected) GoldSpecular else PureWhite.copy(alpha = 0.25f)),
+                                    modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (isArabic) voice.nameAr else voice.nameEn,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = if (selected) GoldSpecular else PureWhite,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = if (isArabic) voice.subtitleAr else voice.subtitleEn,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = PremiumGoldLight
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { AdhanAudioPlayer.toggle(context, voice.id) },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isPlayingThis) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                                contentDescription = null,
+                                                tint = GoldSpecular
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -79,6 +79,7 @@ import com.example.domain.services.PrayerTimeCalculator
 import com.example.localization.AppStrings
 import com.example.ui.theme.DarkText
 import com.example.ui.theme.EmeraldDeep
+import com.example.ui.theme.EmeraldMidnight
 import com.example.ui.theme.EmeraldSecondary
 import com.example.ui.theme.ErrorRed
 import com.example.ui.theme.GoldParchmentTop
@@ -267,18 +268,18 @@ fun ScheduleTimelineCard(
             .testTag("schedule_item_${item.id}"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isCompleted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            containerColor = if (isCompleted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
             else MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
-            1.dp,
+            1.2.dp,
             when {
-                isCompleted -> SuccessGreen.copy(alpha = 0.4f)
-                isMissed -> WarningAmber.copy(alpha = 0.6f)
-                else -> MaterialTheme.colorScheme.outline
+                isCompleted -> SuccessGreen.copy(alpha = 0.75f)
+                isMissed -> WarningAmber.copy(alpha = 0.85f)
+                else -> PremiumGold.copy(alpha = 0.55f)
             }
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
@@ -291,16 +292,17 @@ fun ScheduleTimelineCard(
                     .size(48.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isCompleted) SuccessGreen.copy(alpha = 0.18f)
-                        else PremiumGoldLight.copy(alpha = 0.65f)
-                    ),
+                        if (isCompleted) SuccessGreen.copy(alpha = 0.22f)
+                        else EmeraldMidnight
+                    )
+                    .border(1.dp, if (isCompleted) SuccessGreen else PremiumGold, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = if (isCompleted) SuccessGreen else EmeraldDeep,
-                    modifier = Modifier.size(26.dp)
+                    tint = if (isCompleted) SuccessGreen else GoldSpecular,
+                    modifier = Modifier.size(25.dp)
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -309,7 +311,7 @@ fun ScheduleTimelineCard(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = PureWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -317,7 +319,7 @@ fun ScheduleTimelineCard(
                 Text(
                     text = "$startText - $endText",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = PremiumGoldLight
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -329,7 +331,7 @@ fun ScheduleTimelineCard(
                     .background(if (isCompleted) SuccessGreen else Color.Transparent)
                     .border(
                         width = 2.2.dp,
-                        color = if (isCompleted) SuccessGreen else if (isMissed) WarningAmber else SecondaryText.copy(alpha = 0.55f),
+                        color = if (isCompleted) SuccessGreen else if (isMissed) WarningAmber else PremiumGold,
                         shape = CircleShape
                     )
                     .clickable(onClick = onToggleComplete)

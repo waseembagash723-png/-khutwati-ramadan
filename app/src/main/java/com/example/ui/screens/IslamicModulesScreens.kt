@@ -62,6 +62,8 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
@@ -82,6 +84,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -110,8 +113,11 @@ import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.CityPreset
+import com.example.domain.model.NotificationSettings
 import com.example.domain.model.PrayerSettings
+import com.example.domain.services.AdhanAudioPlayer
 import com.example.domain.services.AdhkarCatalog
+import com.example.domain.services.MuezzinCatalog
 import com.example.domain.services.PrayerTimeCalculator
 import com.example.domain.services.QuranCatalog
 import com.example.domain.services.TactileFeedback
@@ -158,12 +164,14 @@ fun PrayerTimesScreen(
     onUpdateGpsLocation: (Double, Double, String) -> Unit,
     onUpdatePrayerSettings: (PrayerSettings) -> Unit,
     onToggleAdhanSound: (Boolean) -> Unit = {},
+    onSaveNotificationSettings: (NotificationSettings) -> Unit = {},
     onTestMuezzinBell: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val isArabic = bundle.localState.language == AppLanguage.AR
     val soundOn = bundle.localState.notificationSettings.adhanSoundEnabled
+    val adhanPlayback by AdhanAudioPlayer.state.collectAsState()
     val settings = bundle.localState.prayerSettings
     val prayers = bundle.prayerTimes
     val cd = bundle.countdown
@@ -218,16 +226,28 @@ fun PrayerTimesScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Hero Mosque Banner + 3D Gold City Pill matching Screen 02
+                // Crisp Al-Haram al-Makki Hero Banner + City Pill
                 item {
                     ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
-                        Box(modifier = Modifier.fillMaxWidth().height(126.dp)) {
+                        Box(modifier = Modifier.fillMaxWidth().height(148.dp)) {
                             Image(
-                                painter = painterResource(R.drawable.img_mosque_banner),
+                                painter = painterResource(R.drawable.img_haram_makki),
                                 contentDescription = strings.prayerTimesTitle,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
-                                alpha = 0.42f
+                                alpha = 0.78f
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(
+                                                EmeraldMidnight.copy(alpha = 0.35f),
+                                                EmeraldDeep.copy(alpha = 0.55f)
+                                            )
+                                        )
+                                    )
                             )
                             Column(
                                 modifier = Modifier
@@ -315,7 +335,13 @@ fun PrayerTimesScreen(
                                             )
                                         }
                                         Text(
-                                            text = PrayerTimeCalculator.formatMinutes(mins, isArabic),
+                                            text = PrayerTimeCalculator.formatClockMinutes(
+                                                mins,
+                                                isArabic,
+                                                use24Hour = settings.use24HourFormat,
+                                                useEasternDigits = settings.useEasternArabicNumerals,
+                                                includeSuffix = !settings.use24HourFormat
+                                            ),
                                             style = MaterialTheme.typography.titleLarge,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = if (isNext) EmeraldMidnight else GoldSpecular
@@ -435,13 +461,131 @@ fun PrayerTimesScreen(
                                     checked = notifCfg.prayersEnabled,
                                     onCheckedChange = {
                                         TactileFeedback.playTap(context, soundOn)
-                                        onToggleAdhanSound(it)
+                                        onSaveNotificationSettings(notifCfg.copy(prayersEnabled = it, suhoorEnabled = it))
                                     },
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = PureWhite,
                                         checkedTrackColor = ToggleGreenTrack
                                     )
                                 )
+                            }
+                        }
+                    }
+                }
+
+                // Al-Haram al-Makki Muezzin Voice Selector & Live Audio Player
+                item {
+                    val notifCfg = bundle.localState.notificationSettings
+                    ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.VolumeUp, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isArabic) "أصوات أذان الحرم المكي" else "Al-Haram al-Makki Muezzins",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                if (adhanPlayback.isPlaying) {
+                                    Surface(
+                                        onClick = { AdhanAudioPlayer.stop() },
+                                        shape = RoundedCornerShape(50),
+                                        color = ErrorRed.copy(alpha = 0.85f),
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.Stop, contentDescription = null, tint = PureWhite, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                text = if (isArabic) "إيقاف" else "Stop",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = PureWhite,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            MuezzinCatalog.voices.forEach { voice ->
+                                val isSelected = notifCfg.selectedMuezzinId == voice.id
+                                val isThisPlaying = adhanPlayback.isPlaying && adhanPlayback.playingMuezzinId == voice.id
+                                Surface(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        onSaveNotificationSettings(notifCfg.copy(selectedMuezzinId = voice.id))
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isSelected) EmeraldDeep.copy(alpha = 0.90f) else EmeraldMidnight.copy(alpha = 0.50f),
+                                    border = BorderStroke(
+                                        1.2.dp,
+                                        if (isSelected) GoldSpecular else PureWhite.copy(alpha = 0.25f)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("muezzin_option_${voice.id}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Image(
+                                            painter = painterResource(voice.imageResId),
+                                            contentDescription = if (isArabic) voice.nameAr else voice.nameEn,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .border(1.dp, GoldSpecular.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (isArabic) voice.nameAr else voice.nameEn,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = if (isSelected) GoldSpecular else PureWhite,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = if (isArabic) voice.subtitleAr else voice.subtitleEn,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = PremiumGoldLight,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { AdhanAudioPlayer.toggle(context, voice.id) },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isThisPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                                contentDescription = if (isThisPlaying) (if (isArabic) "إيقاف الأذان" else "Stop Adhan") else (if (isArabic) "تشغيل الأذان" else "Play Adhan"),
+                                                tint = GoldSpecular,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

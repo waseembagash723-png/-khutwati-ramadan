@@ -156,7 +156,7 @@ fun SponsoredAdCard(
                     request: WebResourceRequest?,
                     errorResponse: WebResourceResponse?
                 ) {
-                    if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 200) >= 400) {
+                    if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 200) >= 500) {
                         hasLoadError = true
                     }
                 }
@@ -177,15 +177,15 @@ fun SponsoredAdCard(
             .fillMaxWidth()
             .testTag("sponsored_ad_card_$placementKey"),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, PremiumGold.copy(alpha = 0.65f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = com.example.ui.theme.SapphireAbyss.copy(alpha = 0.72f)),
+        border = BorderStroke(1.2.dp, com.example.ui.theme.PureWhite.copy(alpha = 0.38f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PremiumGoldLight.copy(alpha = 0.35f))
+                    .background(com.example.ui.theme.SapphireAbyss.copy(alpha = 0.88f))
                     .padding(horizontal = 12.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -193,13 +193,13 @@ fun SponsoredAdCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = EmeraldDeep
+                        color = PremiumGold
                     ) {
                         Text(
                             text = if (isArabic) "إعلان" else "Ad",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PremiumGold,
-                            fontWeight = FontWeight.Bold,
+                            color = com.example.ui.theme.SapphireAbyss,
+                            fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -207,7 +207,7 @@ fun SponsoredAdCard(
                     Text(
                         text = "#${AdConfig.AD_ZONE_ID}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = PremiumGoldDark
+                        color = PremiumGoldLight
                     )
                 }
 
@@ -219,7 +219,7 @@ fun SponsoredAdCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                             contentDescription = if (isArabic) "فتح الإعلان" else "Open Ad",
-                            tint = EmeraldDeep,
+                            tint = PremiumGoldLight,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -230,7 +230,7 @@ fun SponsoredAdCard(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = if (isArabic) "إغلاق الإعلان" else "Close Ad",
-                            tint = EmeraldDeep,
+                            tint = PremiumGoldLight,
                             modifier = Modifier.size(18.dp)
                         )
                     }

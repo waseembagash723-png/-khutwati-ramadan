@@ -5,14 +5,16 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
-import android.media.AudioManager
-import android.media.RingtoneManager
-import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -21,21 +23,20 @@ import com.example.R
 import com.example.domain.model.NotificationSettings
 import com.example.domain.model.PrayerTimesResult
 import java.util.Calendar
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 object NotificationScheduler {
 
-    const val CHANNEL_PRAYERS = "khutwati_prayers_channel"
-    const val CHANNEL_TASKS = "khutwati_tasks_channel"
-    const val CHANNEL_ADHKAR = "khutwati_adhkar_salawat_channel"
+    const val CHANNEL_PRAYERS = "khutwati_prayers_channel_v2"
+    const val CHANNEL_TASKS = "khutwati_tasks_channel_v2"
+    const val CHANNEL_ADHKAR = "khutwati_adhkar_salawat_channel_v2"
+
+    private fun rawThemeUri(context: Context): Uri =
+        Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/${R.raw.theme_notif_chime}")
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val defaultSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val customToneUri = rawThemeUri(context)
             val audioAttrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -43,12 +44,12 @@ object NotificationScheduler {
 
             val prayersChannel = NotificationChannel(
                 CHANNEL_PRAYERS,
-                "المؤذن ومواقيت الصلاة والسحور",
+                "مؤذن الحرم المكي ومواقيت الصلاة",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "تنبيهات الأذان ومواقيت الصلاة والسحور والإفطار"
+                description = "تنبيهات الأذان ومواقيت الصلاة والسحور والإفطار مع صور بيت المقدس والحرمين"
                 enableVibration(true)
-                setSound(defaultSound, audioAttrs)
+                setSound(customToneUri, audioAttrs)
             }
             val adhkarChannel = NotificationChannel(
                 CHANNEL_ADHKAR,
@@ -57,7 +58,7 @@ object NotificationScheduler {
             ).apply {
                 description = "تذكيرات أذكار الصباح والمساء والصلاة على النبي ﷺ"
                 enableVibration(true)
-                setSound(defaultSound, audioAttrs)
+                setSound(customToneUri, audioAttrs)
             }
             val tasksChannel = NotificationChannel(
                 CHANNEL_TASKS,
@@ -65,6 +66,7 @@ object NotificationScheduler {
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "تذكيرات الجدول الرمضاني والقرآن والمهام"
+                setSound(customToneUri, audioAttrs)
             }
             nm.createNotificationChannel(prayersChannel)
             nm.createNotificationChannel(adhkarChannel)
@@ -73,29 +75,16 @@ object NotificationScheduler {
     }
 
     fun playBellChime(context: Context) {
-        CoroutineScope(Dispatchers.IO).launch {
-            runCatching {
-                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                val ringtone = RingtoneManager.getRingtone(context.applicationContext, uri)
-                if (ringtone != null) {
-                    ringtone.play()
-                    delay(1800L)
-                    if (ringtone.isPlaying) ringtone.stop()
-                } else {
-                    val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
-                    tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 320)
-                    delay(400L)
-                    tg.release()
-                }
-            }.onFailure {
-                runCatching {
-                    val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
-                    tg.startTone(ToneGenerator.TONE_PROP_ACK, 260)
-                    delay(320L)
-                    tg.release()
-                }
+        TactileFeedback.playMilestoneChime(context, soundEnabled = true)
+    }
+
+    private fun decodeNotificationBitmap(context: Context, @DrawableRes resId: Int): Bitmap? {
+        return runCatching {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-        }
+            BitmapFactory.decodeResource(context.resources, resId, opts)
+        }.getOrNull()
     }
 
     fun showRichNotification(
@@ -104,6 +93,7 @@ object NotificationScheduler {
         body: String,
         isPrayer: Boolean = false,
         isAdhkar: Boolean = false,
+        @DrawableRes imageResId: Int = R.drawable.img_bait_al_maqdis,
         notificationId: Int = (System.currentTimeMillis() % 10000).toInt()
     ): Boolean {
         ensureChannels(context)
@@ -128,18 +118,32 @@ object NotificationScheduler {
             isAdhkar -> CHANNEL_ADHKAR
             else -> CHANNEL_TASKS
         }
-        val notification = NotificationCompat.Builder(context, channelId)
+        val picture = decodeNotificationBitmap(context, imageResId)
+
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setSound(rawThemeUri(context))
             .setAutoCancel(true)
             .setContentIntent(pending)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setPriority(if (isPrayer || isAdhkar) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        if (picture != null) {
+            builder
+                .setLargeIcon(picture)
+                .setStyle(
+                    NotificationCompat.BigPictureStyle()
+                        .bigPicture(picture)
+                        .bigLargeIcon(null as Bitmap?)
+                        .setBigContentTitle(title)
+                        .setSummaryText(body)
+                )
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        }
+
+        NotificationManagerCompat.from(context).notify(notificationId, builder.build())
         return true
     }
 
@@ -151,14 +155,20 @@ object NotificationScheduler {
         isPrayer: Boolean = false
     ): Boolean {
         if (settings.adhanSoundEnabled) {
-            playBellChime(context)
+            if (isPrayer) {
+                AdhanAudioPlayer.play(context, settings.selectedMuezzinId)
+            } else {
+                playBellChime(context)
+            }
         }
+        val bannerRes = if (isPrayer) R.drawable.img_haram_makki else R.drawable.img_bait_al_maqdis
         return showRichNotification(
             context = context,
             title = title,
             body = body,
             isPrayer = isPrayer,
             isAdhkar = !isPrayer,
+            imageResId = bannerRes,
             notificationId = 1001
         )
     }
@@ -177,13 +187,14 @@ object NotificationScheduler {
             body = body,
             isPrayer = false,
             isAdhkar = true,
+            imageResId = R.drawable.img_masjid_nabawi,
             notificationId = 1002
         )
     }
 
     fun sendDhikrReminderNow(context: Context, isArabic: Boolean, withSound: Boolean): Boolean {
         if (withSound) playBellChime(context)
-        val title = if (isArabic) "أذكار المسلم اليومية" else "Daily Muslim Adhkar"
+        val title = if (isArabic) "أذكار المسلم — بيت المقدس" else "Daily Adhkar — Bait al-Maqdis"
         val body = if (isArabic) {
             "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ • حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ"
         } else {
@@ -195,6 +206,7 @@ object NotificationScheduler {
             body = body,
             isPrayer = false,
             isAdhkar = true,
+            imageResId = R.drawable.img_bait_al_maqdis,
             notificationId = 1003
         )
     }
@@ -224,12 +236,22 @@ object NotificationScheduler {
             return target.timeInMillis
         }
 
-        fun scheduleSingle(reqCode: Int, triggerAt: Long, title: String, body: String, isPrayer: Boolean) {
+        fun scheduleSingle(
+            reqCode: Int,
+            triggerAt: Long,
+            title: String,
+            body: String,
+            isPrayer: Boolean,
+            @DrawableRes imageResId: Int
+        ) {
             val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
                 putExtra(PrayerAlarmReceiver.EXTRA_TITLE, title)
                 putExtra(PrayerAlarmReceiver.EXTRA_BODY, body)
                 putExtra(PrayerAlarmReceiver.EXTRA_IS_PRAYER, isPrayer)
                 putExtra(PrayerAlarmReceiver.EXTRA_NOTIF_ID, reqCode)
+                putExtra(PrayerAlarmReceiver.EXTRA_IMAGE_RES, imageResId)
+                putExtra(PrayerAlarmReceiver.EXTRA_MUEZZIN_ID, settings.selectedMuezzinId)
+                putExtra(PrayerAlarmReceiver.EXTRA_PLAY_ADHAN, isPrayer && settings.adhanSoundEnabled)
             }
             val pending = PendingIntent.getBroadcast(
                 context,
@@ -256,21 +278,22 @@ object NotificationScheduler {
         }
 
         val prayerSlots = listOf(
-            Triple(301, prayers.fajrMinutes, if (isArabic) "الفجر" else "Fajr"),
-            Triple(302, prayers.dhuhrMinutes, if (isArabic) "الظهر" else "Dhuhr"),
-            Triple(303, prayers.asrMinutes, if (isArabic) "العصر" else "Asr"),
-            Triple(304, prayers.maghribMinutes, if (isArabic) "المغرب والإفطار" else "Maghrib & Iftar"),
-            Triple(305, prayers.ishaMinutes, if (isArabic) "العشاء" else "Isha")
+            Triple(301, prayers.fajrMinutes, if (isArabic) "الفجر" else "Fajr") to R.drawable.img_bait_al_maqdis,
+            Triple(302, prayers.dhuhrMinutes, if (isArabic) "الظهر" else "Dhuhr") to R.drawable.img_haram_makki,
+            Triple(303, prayers.asrMinutes, if (isArabic) "العصر" else "Asr") to R.drawable.img_masjid_nabawi,
+            Triple(304, prayers.maghribMinutes, if (isArabic) "المغرب والإفطار" else "Maghrib & Iftar") to R.drawable.img_bait_al_maqdis,
+            Triple(305, prayers.ishaMinutes, if (isArabic) "العشاء" else "Isha") to R.drawable.img_haram_makki
         )
 
         if (settings.prayersEnabled) {
-            prayerSlots.forEach { (code, mins, pName) ->
+            prayerSlots.forEach { (slot, imgRes) ->
+                val (code, mins, pName) = slot
                 val title = if (isArabic) "حان الآن موعد أذان $pName" else "$pName Prayer Time ($cityName)"
                 val body = if (isArabic) "مدينة $cityName • حيّ على الصلاة، اللهم تقبل طاعاتنا" else "Time for $pName prayer in $cityName"
-                scheduleSingle(code, nextTriggerMillis(mins), title, body, isPrayer = true)
+                scheduleSingle(code, nextTriggerMillis(mins), title, body, isPrayer = true, imageResId = imgRes)
             }
         } else {
-            prayerSlots.forEach { cancelAlarm(it.first) }
+            prayerSlots.forEach { (slot, _) -> cancelAlarm(slot.first) }
         }
 
         if (settings.suhoorEnabled) {
@@ -280,7 +303,8 @@ object NotificationScheduler {
                 nextTriggerMillis(suhoorMin),
                 if (isArabic) "تنبيه السحور المبارك" else "Blessed Suhoor Reminder",
                 if (isArabic) "تسحروا فإن في السحور بركة • باقٍ 45 دقيقة على أذان الفجر" else "45 minutes remaining until Fajr in $cityName",
-                isPrayer = true
+                isPrayer = true,
+                imageResId = R.drawable.img_bait_al_maqdis
             )
         } else {
             cancelAlarm(306)
@@ -292,14 +316,16 @@ object NotificationScheduler {
                 nextTriggerMillis((prayers.fajrMinutes + 25).coerceAtMost(700)),
                 if (isArabic) "تذكير أذكار الصباح" else "Morning Adhkar Reminder",
                 if (isArabic) "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ • اقرأ أذكار الصباح الآن" else "Time for your Morning Adhkar",
-                isPrayer = false
+                isPrayer = false,
+                imageResId = R.drawable.img_bait_al_maqdis
             )
             scheduleSingle(
                 308,
                 nextTriggerMillis((prayers.asrMinutes + 25).coerceAtMost(1200)),
                 if (isArabic) "تذكير أذكار المساء" else "Evening Adhkar Reminder",
                 if (isArabic) "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ • اقرأ أذكار المساء الآن" else "Time for your Evening Adhkar",
-                isPrayer = false
+                isPrayer = false,
+                imageResId = R.drawable.img_masjid_nabawi
             )
         } else {
             cancelAlarm(307)
@@ -318,6 +344,7 @@ object NotificationScheduler {
             )
             putExtra(PrayerAlarmReceiver.EXTRA_IS_PRAYER, false)
             putExtra(PrayerAlarmReceiver.EXTRA_NOTIF_ID, salawatReqCode)
+            putExtra(PrayerAlarmReceiver.EXTRA_IMAGE_RES, R.drawable.img_masjid_nabawi)
         }
         val salawatPending = PendingIntent.getBroadcast(
             context,
