@@ -70,6 +70,7 @@ import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -118,6 +119,7 @@ import com.example.domain.model.PrayerSettings
 import com.example.domain.services.AdhanAudioPlayer
 import com.example.domain.services.AdhkarCatalog
 import com.example.domain.services.MuezzinCatalog
+import com.example.domain.services.QuranAudioPlayer
 import com.example.domain.services.PrayerTimeCalculator
 import com.example.domain.services.QuranCatalog
 import com.example.domain.services.TactileFeedback
@@ -490,7 +492,7 @@ fun PrayerTimesScreen(
                                     Icon(Icons.Default.VolumeUp, contentDescription = null, tint = GoldSpecular, modifier = Modifier.size(24.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = if (isArabic) "أصوات أذان الحرم المكي" else "Al-Haram al-Makki Muezzins",
+                                        text = if (isArabic) "أصوات المؤذن (هادئة وواضحة)" else "Calm Muezzin Voices",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = GoldSpecular,
                                         fontWeight = FontWeight.ExtraBold
@@ -782,9 +784,9 @@ fun QuranHubScreen(
     // -1 = Luxury 3D Hub (Screenshot 03), 0 = Surahs, 1 = Juz, 2 = Hizb, 3 = Saved, 4 = 604-Page Mushaf Reader, 5 = Search
     var activeTab by remember { mutableIntStateOf(-1) }
     var searchQuery by remember { mutableStateOf("") }
-    var isAudioPlaying by remember { mutableStateOf(false) }
-    var audioSurahIndex by remember(currentSurah.number) {
-        mutableIntStateOf((currentSurah.number - 1).coerceIn(0, QuranCatalog.allSurahs.lastIndex))
+    val audioState by QuranAudioPlayer.state.collectAsState()
+    var audioSurahNumber by remember(currentSurah.number, audioState.surahNumber, audioState.hasActiveSession) {
+        mutableIntStateOf(if (audioState.hasActiveSession) audioState.surahNumber else currentSurah.number)
     }
     var showBookmarkDialog by remember { mutableStateOf(false) }
 
@@ -886,8 +888,9 @@ fun QuranHubScreen(
                     }
                 }
             } else if (activeTab == -1) {
-                // Screen 03 Luxury Hub matching Screenshots 1 & 2
-                val activeAudioSurah = QuranCatalog.allSurahs.getOrElse(audioSurahIndex) { currentSurah }
+                // Screen 03 Luxury Hub with real ordered Quran streaming
+                val activeAudioSurah = QuranCatalog.surahByNumber(audioSurahNumber)
+                val activeReciter = QuranAudioPlayer.reciterById(audioState.reciterId)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
@@ -973,11 +976,15 @@ fun QuranHubScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             QuranHubPillRow(
-                                title = if (isArabic) "الاستماع والتلاوة (${activeAudioSurah.nameAr})" else "Listen & Audio Bar (${activeAudioSurah.nameEn})",
+                                title = if (isArabic) {
+                                    "الاستماع والتلاوة — سورة ${activeAudioSurah.nameAr} (${activeAudioSurah.number}/114)"
+                                } else {
+                                    "Listen & Recite — ${activeAudioSurah.nameEn} (${activeAudioSurah.number}/114)"
+                                },
                                 icon = Icons.Default.Headset,
                                 onClick = {
-                                    isAudioPlaying = !isAudioPlaying
-                                    TactileFeedback.playMilestoneChime(context, soundOn)
+                                    TactileFeedback.playTap(context, soundOn)
+                                    QuranAudioPlayer.togglePlayPause(context, activeAudioSurah.number, activeReciter.id)
                                 }
                             )
                             QuranHubPillRow(
@@ -998,28 +1005,75 @@ fun QuranHubScreen(
                         }
                     }
 
-                    // Interactive Bottom 3D Audio Player Bar (|< ▶ >|) matching Screenshot 03!
+                    // Real Online Quran Audio Player Bar (1..114 authentic Surah order + auto-advance)
                     item {
                         ThreeDEmeraldCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = if (isAudioPlaying) {
-                                        if (isArabic) "جاري تحديد ورد: سورة ${activeAudioSurah.nameAr} (ص ${activeAudioSurah.startPage})"
-                                        else "Active Surah: ${activeAudioSurah.nameEn} (Page ${activeAudioSurah.startPage})"
-                                    } else {
-                                        if (isArabic) "المشغل السريع: سورة ${activeAudioSurah.nameAr}"
-                                        else "Quick Surah Stepper: ${activeAudioSurah.nameEn}"
+                                    text = when {
+                                        audioState.isBuffering -> if (isArabic) "جاري تحميل سورة ${activeAudioSurah.nameAr}..." else "Buffering Surah ${activeAudioSurah.nameEn}..."
+                                        audioState.isPlaying -> if (isArabic) "تلاوة: سورة ${activeAudioSurah.nameAr} (${activeAudioSurah.number}/114)" else "Playing: ${activeAudioSurah.nameEn} (${activeAudioSurah.number}/114)"
+                                        else -> if (isArabic) "مشغل القرآن المرتب: سورة ${activeAudioSurah.nameAr} (${activeAudioSurah.number}/114)" else "Ordered Quran Player: ${activeAudioSurah.nameEn} (${activeAudioSurah.number}/114)"
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = GoldSpecular,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+
+                                Text(
+                                    text = if (isArabic) "القارئ: ${activeReciter.nameAr} • تشغيل متسلسل 1←114" else "Reciter: ${activeReciter.nameEn} • Auto order 1→114",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = PremiumGoldLight
+                                )
+
+                                // Reciter Picker Chips
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    QuranAudioPlayer.reciters.forEach { reciter ->
+                                        val selected = reciter.id == audioState.reciterId
+                                        Surface(
+                                            onClick = {
+                                                TactileFeedback.playTap(context, soundOn)
+                                                QuranAudioPlayer.selectReciter(context, reciter.id)
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            color = if (selected) PremiumGold else EmeraldMidnight.copy(alpha = 0.7f),
+                                            border = BorderStroke(1.dp, if (selected) GoldSpecular else PureWhite.copy(alpha = 0.25f)),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Text(
+                                                text = if (isArabic) reciter.nameAr else reciter.nameEn.substringAfterLast(' '),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (selected) EmeraldMidnight else PureWhite,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                val errMsg = if (isArabic) audioState.errorMessageAr else audioState.errorMessageEn
+                                if (!errMsg.isNullOrBlank()) {
+                                    Text(
+                                        text = errMsg,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFFFFB4AB),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -1029,40 +1083,46 @@ fun QuranHubScreen(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             TactileFeedback.playTap(context, soundOn)
-                                            val prevIdx = if (audioSurahIndex > 0) audioSurahIndex - 1 else QuranCatalog.allSurahs.lastIndex
-                                            audioSurahIndex = prevIdx
-                                            onJumpToPage(QuranCatalog.allSurahs[prevIdx].startPage)
+                                            val prevNum = QuranAudioPlayer.prevSurah(context)
+                                            audioSurahNumber = prevNum
+                                            onJumpToPage(QuranCatalog.surahByNumber(prevNum).startPage)
                                         },
                                         modifier = Modifier.minimumInteractiveComponentSize()
                                     ) {
-                                        Icon(Icons.Default.SkipPrevious, contentDescription = "Previous Surah", tint = PureWhite, modifier = Modifier.size(34.dp))
+                                        Icon(Icons.Default.SkipPrevious, contentDescription = "Previous Surah", tint = PureWhite, modifier = Modifier.size(32.dp))
                                     }
 
                                     Surface(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            TactileFeedback.playMilestoneChime(context, soundOn)
-                                            isAudioPlaying = !isAudioPlaying
-                                            if (isAudioPlaying) {
-                                                onJumpToPage(activeAudioSurah.startPage)
-                                            }
+                                            TactileFeedback.playTap(context, soundOn)
+                                            QuranAudioPlayer.togglePlayPause(context, activeAudioSurah.number, activeReciter.id)
                                         },
                                         shape = CircleShape,
                                         color = Color.Transparent,
                                         border = BorderStroke(1.8.dp, GoldSpecular),
                                         shadowElevation = 8.dp,
                                         modifier = Modifier
-                                            .size(58.dp)
+                                            .size(56.dp)
                                             .clip(CircleShape)
                                             .background(Brush.verticalGradient(listOf(GoldSpecular, PremiumGold, PremiumGoldDark)))
+                                            .testTag("quran_audio_play_btn")
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = if (isAudioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                                contentDescription = if (isAudioPlaying) "Pause" else "Play",
-                                                tint = EmeraldMidnight,
-                                                modifier = Modifier.size(34.dp)
-                                            )
+                                            if (audioState.isBuffering) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(26.dp),
+                                                    color = EmeraldMidnight,
+                                                    strokeWidth = 3.dp
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = if (audioState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                                    contentDescription = if (audioState.isPlaying) "Pause" else "Play",
+                                                    tint = EmeraldMidnight,
+                                                    modifier = Modifier.size(32.dp)
+                                                )
+                                            }
                                         }
                                     }
 
@@ -1070,13 +1130,27 @@ fun QuranHubScreen(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             TactileFeedback.playTap(context, soundOn)
-                                            val nextIdx = (audioSurahIndex + 1) % QuranCatalog.allSurahs.size
-                                            audioSurahIndex = nextIdx
-                                            onJumpToPage(QuranCatalog.allSurahs[nextIdx].startPage)
+                                            val nextNum = QuranAudioPlayer.nextSurah(context)
+                                            audioSurahNumber = nextNum
+                                            onJumpToPage(QuranCatalog.surahByNumber(nextNum).startPage)
                                         },
                                         modifier = Modifier.minimumInteractiveComponentSize()
                                     ) {
-                                        Icon(Icons.Default.SkipNext, contentDescription = "Next Surah", tint = PureWhite, modifier = Modifier.size(34.dp))
+                                        Icon(Icons.Default.SkipNext, contentDescription = "Next Surah", tint = PureWhite, modifier = Modifier.size(32.dp))
+                                    }
+
+                                    if (audioState.hasActiveSession) {
+                                        IconButton(
+                                            onClick = {
+                                                TactileFeedback.playTap(context, soundOn)
+                                                QuranAudioPlayer.stop()
+                                            },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("quran_audio_stop_btn")
+                                        ) {
+                                            Icon(Icons.Default.Stop, contentDescription = "Stop Recitation", tint = GoldSpecular, modifier = Modifier.size(28.dp))
+                                        }
                                     }
                                 }
                             }

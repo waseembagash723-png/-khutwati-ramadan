@@ -1,14 +1,11 @@
 package com.example.ui.screens
 
 import android.content.Intent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -19,7 +16,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,7 +37,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TouchApp
@@ -96,20 +90,14 @@ import com.example.localization.AppStrings
 import com.example.ui.DashboardUiBundle
 import com.example.ui.components.EmeraldLuxuryBackdrop
 import com.example.ui.components.LocalOpenDrawer
-import com.example.ui.components.SponsoredAdCard
 import com.example.ui.components.ThreeDEmeraldCard
-import com.example.ui.components.ThreeDGoldPillButton
-import com.example.ui.components.ThreeDParchmentCard
-import com.example.ui.theme.DarkText
 import com.example.ui.theme.GoldSpecular
 import com.example.ui.theme.PremiumGold
 import com.example.ui.theme.PremiumGoldDark
-import com.example.ui.theme.PremiumGoldLight
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.QuranMushafFontFamily
 import com.example.ui.theme.SapphireAbyss
 import com.example.ui.theme.SapphireDeep
-import com.example.ui.theme.SapphireRoyal
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -127,6 +115,12 @@ private data class PrayerRowDisplay(
     val formattedTime: String
 )
 
+/**
+ * Fixed, non-scrolling Home Screen where Header, Sanctuary switcher, City & Countdown,
+ * Date selector, all 6 Prayer Times (including Maghrib & Isha), Adhan/Salawat controls,
+ * and the 6 quick-action tiles ALL fit simultaneously on one screen.
+ * Settings is intentionally placed ONLY in the Side Navigation Drawer (no duplicates).
+ */
 @Composable
 fun DashboardScreen(
     bundle: DashboardUiBundle,
@@ -150,10 +144,9 @@ fun DashboardScreen(
     val adhanPlayback by AdhanAudioPlayer.state.collectAsState()
     val prayerSettings = bundle.localState.prayerSettings
     val cd = bundle.countdown
+    val totalTasbeeh = bundle.localState.adhkarProgress.totalTasbeeh
 
-    // Allow stepping forward/backward days directly from the date card arrows
     var dayShift by remember { mutableIntStateOf(0) }
-    // Sanctuary backdrop switcher (Bait al-Maqdis / Al-Haram al-Makki / Al-Masjid an-Nabawi)
     var sanctuaryIdx by remember { mutableIntStateOf(0) }
     val sanctuaries = listOf(
         Triple(R.drawable.img_haram_makki, "الحرم المكي", "Makkah"),
@@ -180,15 +173,12 @@ fun DashboardScreen(
     val rawHijri = HijriCalendarService.formatHijriDate(displayedHijri, isArabic)
     val hijriFormatted = if (prayerSettings.useEasternArabicNumerals) {
         PrayerTimeCalculator.toEasternArabicDigits(rawHijri)
-    } else {
-        rawHijri
-    }
+    } else rawHijri
+
     val rawGreg = HijriCalendarService.formatGregorianDate(displayCal, isArabic)
     val gregFormatted = if (prayerSettings.useEasternArabicNumerals) {
         PrayerTimeCalculator.toEasternArabicDigits(rawGreg)
-    } else {
-        rawGreg
-    }
+    } else rawGreg
 
     val isFriday = displayCal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
     val use24 = prayerSettings.use24HourFormat
@@ -227,9 +217,7 @@ fun DashboardScreen(
         val nowMin = cd.currentTimeMinutes
         val nextIdx = prayerRows.indexOfFirst { it.minutes > nowMin }
         if (nextIdx >= 0) nextIdx else prayerRows.lastIndex
-    } else {
-        -1
-    }
+    } else -1
 
     val mistTransition = rememberInfiniteTransition(label = "hero_smoke_mist")
     val mistDrift by mistTransition.animateFloat(
@@ -243,30 +231,32 @@ fun DashboardScreen(
     )
 
     val gridItems = listOf(
-        LuxuryHubGridItem(if (isArabic) "القرآن الكريم" else "Holy Quran", Icons.Default.MenuBook, "quran"),
-        LuxuryHubGridItem(if (isArabic) "أدعية وأذكار" else "Adhkar & Duas", Icons.Default.VolunteerActivism, "adhkar"),
-        LuxuryHubGridItem(if (isArabic) "السبحة الإلكترونية" else "Tasbeeh", Icons.Default.Grain, "tasbeeh", isTasbeehBeads = true),
-        LuxuryHubGridItem(if (isArabic) "اتجاه القبلة" else "Qibla", Icons.Default.Explore, "qibla"),
-        LuxuryHubGridItem(if (isArabic) "إمساكية رمضان" else "Imsakiya", Icons.Default.CalendarMonth, "calendar"),
-        LuxuryHubGridItem(if (isArabic) "خطتي والزكاة" else "Plan & Zakat", Icons.Default.Mosque, "plan")
+        LuxuryHubGridItem(if (isArabic) "القرآن الكريم" else "Quran", Icons.Default.MenuBook, "quran"),
+        LuxuryHubGridItem(if (isArabic) "الأذكار" else "Adhkar", Icons.Default.VolunteerActivism, "adhkar"),
+        LuxuryHubGridItem(if (isArabic) "السبحة" else "Tasbeeh", Icons.Default.Grain, "tasbeeh", isTasbeehBeads = true),
+        LuxuryHubGridItem(if (isArabic) "القبلة" else "Qibla", Icons.Default.Explore, "qibla"),
+        LuxuryHubGridItem(if (isArabic) "الإمساكية" else "Imsakiya", Icons.Default.CalendarMonth, "calendar"),
+        LuxuryHubGridItem(if (isArabic) "خطتي" else "My Plan", Icons.Default.Mosque, "plan")
     )
 
     val cityLabel = if (isArabic) bundle.localState.profile.city else prayerSettings.cityName
     val countryLabel = if (isArabic) bundle.localState.profile.country else prayerSettings.countryName
+    val isAdhanPlaying = adhanPlayback.isPlaying
+    val iftarStr = "%02d:%02d:%02d".format(cd.iftarHours, cd.iftarMinutes, cd.iftarSeconds)
 
     EmeraldLuxuryBackdrop {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Frosted Glass Header Bar: Menu | Title | Share + Bell + Settings
+            // 1. Compact Top Frosted Header Bar: Menu | Title | Share | Bell (NO duplicate Settings!)
             Surface(
-                color = SapphireAbyss.copy(alpha = 0.82f),
-                shadowElevation = 6.dp
+                color = SapphireAbyss.copy(alpha = 0.84f),
+                shadowElevation = 5.dp
             ) {
                 Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -285,14 +275,14 @@ fun DashboardScreen(
                                 imageVector = Icons.Default.Menu,
                                 contentDescription = if (isArabic) "القائمة الجانبية" else "Side Menu",
                                 tint = GoldSpecular,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(26.dp)
                             )
                         }
 
                         Text(
                             text = if (isArabic) "خُطَّتي الرمضانية" else "Khutwati Ramadan",
                             fontFamily = QuranMushafFontFamily,
-                            fontSize = 22.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = PureWhite,
                             maxLines = 1,
@@ -309,7 +299,7 @@ fun DashboardScreen(
                                         type = "text/plain"
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            if (isArabic) "تطبيق خُطَّتي الرمضانية — مواقيت الصلاة، القرآن الكريم، القبلة، الأذكار والسبحة بدون نت."
+                                            if (isArabic) "تطبيق خُطَّتي الرمضانية — مواقيت الصلاة، القرآن الكريم، القبلة، الأذكار والسبحة."
                                             else "Khutwati Ramadan — Prayer Times, Holy Quran, Qibla, Adhkar & Tasbeeh."
                                         )
                                     }
@@ -323,7 +313,7 @@ fun DashboardScreen(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = if (isArabic) "مشاركة التطبيق" else "Share App",
                                     tint = PureWhite,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
 
@@ -343,163 +333,148 @@ fun DashboardScreen(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-
-                            IconButton(
-                                onClick = {
-                                    TactileFeedback.playTap(context, soundOn)
-                                    onNavigate("settings")
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("dash_settings_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = strings.settingsTitle,
-                                    tint = PureWhite,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
                         }
                     }
-                    HorizontalDivider(color = PureWhite.copy(alpha = 0.28f), thickness = 1.dp)
+                    HorizontalDivider(color = PureWhite.copy(alpha = 0.22f), thickness = 1.dp)
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            // 2. Fixed Non-Scrolling Body Area
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Iconic Mosque + Crescent + Smoke/Mist Hero Frame with Frosted Glassmorphism Overlay
-                item {
+                // Hero Card with Sanctuary Backdrop, Smoke/Mist, City+Countdown, Date, and ALL 6 Prayer Rows
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(
+                            1.4.dp,
+                            Brush.linearGradient(
+                                listOf(PureWhite.copy(alpha = 0.55f), GoldSpecular.copy(alpha = 0.50f), PureWhite.copy(alpha = 0.22f))
+                            ),
+                            RoundedCornerShape(20.dp)
+                        )
+                ) {
+                    val activeSanctuary = sanctuaries[sanctuaryIdx.coerceIn(sanctuaries.indices)]
+                    Image(
+                        painter = painterResource(activeSanctuary.first),
+                        contentDescription = if (isArabic) activeSanctuary.second else activeSanctuary.third,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    GoldSpecular.copy(alpha = 0.14f),
+                                    PremiumGold.copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * (0.34f + mistDrift), size.height * 0.22f),
+                                radius = size.width * 0.45f
+                            ),
+                            radius = size.width * 0.45f,
+                            center = Offset(size.width * (0.34f + mistDrift), size.height * 0.22f)
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    PureWhite.copy(alpha = 0.12f),
+                                    Color(0xFF4F87FF).copy(alpha = 0.12f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * (0.68f - mistDrift), size.height * 0.40f),
+                                radius = size.width * 0.42f
+                            ),
+                            radius = size.width * 0.42f,
+                            center = Offset(size.width * (0.68f - mistDrift), size.height * 0.40f)
+                        )
+                    }
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .border(
-                                1.6.dp,
-                                Brush.linearGradient(
-                                    listOf(PureWhite.copy(alpha = 0.55f), GoldSpecular.copy(alpha = 0.50f), PureWhite.copy(alpha = 0.22f))
-                                ),
-                                RoundedCornerShape(24.dp)
-                            )
-                    ) {
-                        // Crisp High-Resolution Sanctuary Mosque Image (Makkah / Bait al-Maqdis / Madinah)
-                        val activeSanctuary = sanctuaries[sanctuaryIdx.coerceIn(sanctuaries.indices)]
-                        Image(
-                            painter = painterResource(activeSanctuary.first),
-                            contentDescription = if (isArabic) activeSanctuary.second else activeSanctuary.third,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize()
-                        )
-                        // Atmospheric Animated Smoke/Mist ("السموك")
-                        Canvas(modifier = Modifier.matchParentSize()) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
                                     colors = listOf(
-                                        GoldSpecular.copy(alpha = 0.16f),
-                                        PremiumGold.copy(alpha = 0.09f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(size.width * (0.34f + mistDrift), size.height * 0.25f),
-                                    radius = size.width * 0.48f
-                                ),
-                                radius = size.width * 0.48f,
-                                center = Offset(size.width * (0.34f + mistDrift), size.height * 0.25f)
-                            )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        PureWhite.copy(alpha = 0.14f),
-                                        Color(0xFF4F87FF).copy(alpha = 0.14f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(size.width * (0.68f - mistDrift), size.height * 0.42f),
-                                    radius = size.width * 0.44f
-                                ),
-                                radius = size.width * 0.44f,
-                                center = Offset(size.width * (0.68f - mistDrift), size.height * 0.42f)
-                            )
-                        }
-                        // Clear, Eye-Comfortable Frosted Glass Tint preserving Mosque Detail
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            SapphireAbyss.copy(alpha = 0.22f),
-                                            SapphireDeep.copy(alpha = 0.36f),
-                                            Color(0xFF284862).copy(alpha = 0.56f)
-                                        )
+                                        SapphireAbyss.copy(alpha = 0.24f),
+                                        SapphireDeep.copy(alpha = 0.40f),
+                                        Color(0xFF234057).copy(alpha = 0.62f)
                                     )
                                 )
-                        )
+                            )
+                    )
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // A. Sanctuary Switcher Chips
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                         ) {
-                            // Crisp Sanctuary Switcher Strip (الحرم المكي • بيت المقدس • المسجد النبوي)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-                            ) {
-                                sanctuaries.forEachIndexed { idx, (_, arTitle, enTitle) ->
-                                    val selected = sanctuaryIdx == idx
-                                    Surface(
-                                        onClick = {
-                                            TactileFeedback.playTap(context, soundOn)
-                                            sanctuaryIdx = idx
-                                        },
-                                        shape = RoundedCornerShape(50),
-                                        color = if (selected) SapphireAbyss.copy(alpha = 0.84f) else SapphireAbyss.copy(alpha = 0.44f),
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (selected) GoldSpecular else PureWhite.copy(alpha = 0.35f)
-                                        ),
-                                        modifier = Modifier.minimumInteractiveComponentSize()
-                                    ) {
-                                        Text(
-                                            text = if (isArabic) arTitle else enTitle,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (selected) GoldSpecular else PureWhite,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
-                                    }
+                            sanctuaries.forEachIndexed { idx, (_, arTitle, enTitle) ->
+                                val selected = sanctuaryIdx == idx
+                                Surface(
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        sanctuaryIdx = idx
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (selected) SapphireAbyss.copy(alpha = 0.86f) else SapphireAbyss.copy(alpha = 0.44f),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selected) GoldSpecular else PureWhite.copy(alpha = 0.34f)
+                                    ),
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text(
+                                        text = if (isArabic) arTitle else enTitle,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) GoldSpecular else PureWhite,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
                                 }
                             }
-                            // 1. Centered Frosted Glass City & Country Box
+                        }
+
+                        // B. Side-by-side City + Digital LED Countdown (saves vertical height!)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Surface(
                                 onClick = {
                                     TactileFeedback.playTap(context, soundOn)
                                     onNavigate("prayer_times")
                                 },
-                                shape = RoundedCornerShape(16.dp),
-                                color = SapphireAbyss.copy(alpha = 0.56f),
-                                border = BorderStroke(
-                                    1.4.dp,
-                                    Brush.linearGradient(listOf(PureWhite.copy(alpha = 0.55f), PureWhite.copy(alpha = 0.18f)))
-                                ),
-                                shadowElevation = 4.dp,
+                                shape = RoundedCornerShape(14.dp),
+                                color = SapphireAbyss.copy(alpha = 0.58f),
+                                border = BorderStroke(1.2.dp, PureWhite.copy(alpha = 0.42f)),
                                 modifier = Modifier
-                                    .fillMaxWidth(0.76f)
+                                    .weight(0.95f)
                                     .minimumInteractiveComponentSize()
                                     .testTag("dash_city_card")
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = cityLabel,
-                                        style = MaterialTheme.typography.headlineSmall,
+                                        style = MaterialTheme.typography.titleMedium,
                                         color = GoldSpecular,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
@@ -507,259 +482,219 @@ fun DashboardScreen(
                                     )
                                     Text(
                                         text = countryLabel,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = PureWhite.copy(alpha = 0.90f),
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
-                            // 2. Centered Frosted Glass Digital LED Countdown Box ("العداد")
                             Surface(
                                 onClick = {
                                     TactileFeedback.playTap(context, soundOn)
                                     onNavigate("prayer_times")
                                 },
                                 shape = RoundedCornerShape(14.dp),
-                                color = SapphireAbyss.copy(alpha = 0.64f),
-                                border = BorderStroke(
-                                    1.4.dp,
-                                    Brush.linearGradient(listOf(PureWhite.copy(alpha = 0.52f), GoldSpecular.copy(alpha = 0.45f), PureWhite.copy(alpha = 0.18f)))
-                                ),
-                                shadowElevation = 4.dp,
+                                color = SapphireAbyss.copy(alpha = 0.68f),
+                                border = BorderStroke(1.2.dp, GoldSpecular.copy(alpha = 0.55f)),
                                 modifier = Modifier
+                                    .weight(1.25f)
                                     .minimumInteractiveComponentSize()
                                     .testTag("iftar_countdown_card")
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = "-${cd.nextPrayerCountdown}",
                                         fontFamily = FontFamily.Monospace,
-                                        fontSize = 26.sp,
+                                        fontSize = 20.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Color(0xFF7BFF9C),
-                                        letterSpacing = 1.5.sp
+                                        letterSpacing = 1.sp,
+                                        maxLines = 1
                                     )
-                                    val iftarStr = "%02d:%02d:%02d".format(cd.iftarHours, cd.iftarMinutes, cd.iftarSeconds)
                                     Text(
                                         text = if (isArabic) {
                                             "القادمة: ${cd.nextPrayerNameAr} • الإفطار $iftarStr"
                                         } else {
-                                            "Next: ${cd.nextPrayerNameEn} • Iftar $iftarStr"
+                                            "${cd.nextPrayerNameEn} • Iftar $iftarStr"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = PureWhite.copy(alpha = 0.92f),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            // 2b. Quick Al-Haram al-Makki Adhan Voice Pill
-                            val isAdhanPlaying = adhanPlayback.isPlaying
-                            Surface(
-                                onClick = {
-                                    TactileFeedback.playTap(context, soundOn)
-                                    AdhanAudioPlayer.toggle(context, activeVoice.id)
-                                },
-                                shape = RoundedCornerShape(50),
-                                color = if (isAdhanPlaying) Color(0xFF2D6580).copy(alpha = 0.92f) else SapphireAbyss.copy(alpha = 0.62f),
-                                border = BorderStroke(
-                                    1.2.dp,
-                                    if (isAdhanPlaying) GoldSpecular else PureWhite.copy(alpha = 0.42f)
-                                ),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("dash_makkah_adhan_btn")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isAdhanPlaying) Icons.Default.Stop else Icons.Default.VolumeUp,
-                                        contentDescription = null,
-                                        tint = GoldSpecular,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = if (isAdhanPlaying) {
-                                            if (isArabic) "إيقاف الأذان • ${activeVoice.nameAr}" else "Stop Adhan • ${activeVoice.nameEn}"
-                                        } else {
-                                            if (isArabic) "استماع لأذان الحرم المكي • ${activeVoice.nameAr}" else "Listen: Makkah Adhan • ${activeVoice.nameEn}"
-                                        },
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = PureWhite,
+                                        color = PureWhite.copy(alpha = 0.94f),
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
+                        }
 
-                            // 3. Frosted Glass Date Selector Card with < > Arrows
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                        // C. Compact Date Selector Row (< Gregorian | Hijri >)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    dayShift -= 1
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dash_prev_day_btn")
                             ) {
-                                IconButton(
-                                    onClick = {
-                                        TactileFeedback.playTap(context, soundOn)
-                                        dayShift -= 1
-                                    },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("dash_prev_day_btn")
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = if (isArabic) "اليوم السابق" else "Previous Day",
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+
+                            Surface(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    if (dayShift != 0) dayShift = 0 else onNavigate("hijri_calendar")
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = SapphireAbyss.copy(alpha = 0.56f),
+                                border = BorderStroke(1.1.dp, PureWhite.copy(alpha = 0.36f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dash_date_pill")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = if (isArabic) "اليوم السابق" else "Previous Day",
-                                        tint = PureWhite,
-                                        modifier = Modifier.size(34.dp)
+                                    Text(
+                                        text = hijriFormatted,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = GoldSpecular,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = TextAlign.Center
                                     )
-                                }
-
-                                Surface(
-                                    onClick = {
-                                        TactileFeedback.playTap(context, soundOn)
-                                        if (dayShift != 0) dayShift = 0 else onNavigate("hijri_calendar")
-                                    },
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = SapphireAbyss.copy(alpha = 0.56f),
-                                    border = BorderStroke(
-                                        1.4.dp,
-                                        Brush.linearGradient(listOf(PureWhite.copy(alpha = 0.52f), PureWhite.copy(alpha = 0.18f)))
-                                    ),
-                                    shadowElevation = 4.dp,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("dash_date_pill")
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = gregFormatted,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = PureWhite,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Text(
-                                            text = hijriFormatted,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = GoldSpecular,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                }
-
-                                IconButton(
-                                    onClick = {
-                                        TactileFeedback.playTap(context, soundOn)
-                                        dayShift += 1
-                                    },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("dash_next_day_btn")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = if (isArabic) "اليوم التالي" else "Next Day",
-                                        tint = PureWhite,
-                                        modifier = Modifier.size(34.dp)
+                                    Text(
+                                        text = "•",
+                                        color = PureWhite.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
+                                    Text(
+                                        text = gregFormatted,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = PureWhite,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
 
-                            // 4. Translucent Frosted Glass 6-Row Bilingual Prayer Table
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = SapphireAbyss.copy(alpha = 0.54f),
-                                border = BorderStroke(
-                                    1.4.dp,
-                                    Brush.linearGradient(listOf(PureWhite.copy(alpha = 0.52f), PureWhite.copy(alpha = 0.20f)))
-                                ),
-                                shadowElevation = 6.dp,
+                            IconButton(
+                                onClick = {
+                                    TactileFeedback.playTap(context, soundOn)
+                                    dayShift += 1
+                                },
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("dash_prayer_table")
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dash_next_day_btn")
                             ) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        prayerRows.forEachIndexed { index, row ->
-                                            val isHighlighted = index == activePrayerIdx
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .background(
-                                                        if (isHighlighted) {
-                                                            Brush.horizontalGradient(
-                                                                listOf(
-                                                                    Color(0xFF4C8AA8).copy(alpha = 0.80f),
-                                                                    Color(0xFF2D6580).copy(alpha = 0.85f)
-                                                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = if (isArabic) "اليوم التالي" else "Next Day",
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+
+                        // D. ALL 6 Prayer Rows (Fajr, Shorouq, Dhuhr, Asr, Maghrib, Isha) ALWAYS Visible!
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = SapphireAbyss.copy(alpha = 0.58f),
+                            border = BorderStroke(1.2.dp, PureWhite.copy(alpha = 0.36f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .testTag("dash_prayer_table")
+                        ) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    prayerRows.forEachIndexed { index, row ->
+                                        val isHighlighted = index == activePrayerIdx
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f)
+                                                .background(
+                                                    if (isHighlighted) {
+                                                        Brush.horizontalGradient(
+                                                            listOf(
+                                                                Color(0xFF4C8AA8).copy(alpha = 0.85f),
+                                                                Color(0xFF2D6580).copy(alpha = 0.90f)
                                                             )
-                                                        } else {
-                                                            Brush.horizontalGradient(
-                                                                listOf(
-                                                                    SapphireAbyss.copy(alpha = 0.42f),
-                                                                    SapphireDeep.copy(alpha = 0.46f)
-                                                                )
+                                                        )
+                                                    } else {
+                                                        Brush.horizontalGradient(
+                                                            listOf(
+                                                                SapphireAbyss.copy(alpha = 0.44f),
+                                                                SapphireDeep.copy(alpha = 0.48f)
                                                             )
-                                                        }
-                                                    )
-                                                    .clickable {
-                                                        TactileFeedback.playTap(context, soundOn)
-                                                        onNavigate("prayer_times")
+                                                        )
                                                     }
-                                                    .padding(horizontal = 16.dp, vertical = 13.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = row.nameEn,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = if (isHighlighted) PureWhite else GoldSpecular,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.weight(1f),
-                                                    textAlign = TextAlign.Start
                                                 )
-                                                Text(
-                                                    text = row.formattedTime,
-                                                    style = MaterialTheme.typography.titleLarge,
-                                                    color = PureWhite,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    modifier = Modifier.weight(0.9f),
-                                                    textAlign = TextAlign.Center
-                                                )
-                                                Text(
-                                                    text = row.nameAr,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = if (isHighlighted) PureWhite else GoldSpecular,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    modifier = Modifier.weight(1f),
-                                                    textAlign = TextAlign.End
-                                                )
-                                            }
-                                            if (index < prayerRows.lastIndex) {
-                                                HorizontalDivider(
-                                                    color = PureWhite.copy(alpha = 0.18f),
-                                                    thickness = 1.dp
-                                                )
-                                            }
+                                                .clickable {
+                                                    TactileFeedback.playTap(context, soundOn)
+                                                    onNavigate("prayer_times")
+                                                }
+                                                .padding(horizontal = 14.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = row.nameEn,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = if (isHighlighted) PureWhite else GoldSpecular,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.weight(1f),
+                                                textAlign = TextAlign.Start,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = row.formattedTime,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = PureWhite,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.weight(0.95f),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = row.nameAr,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = if (isHighlighted) PureWhite else GoldSpecular,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.weight(1f),
+                                                textAlign = TextAlign.End,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        if (index < prayerRows.lastIndex) {
+                                            HorizontalDivider(
+                                                color = PureWhite.copy(alpha = 0.16f),
+                                                thickness = 0.8.dp
+                                            )
                                         }
                                     }
                                 }
@@ -768,98 +703,122 @@ fun DashboardScreen(
                     }
                 }
 
-                // 2 x 3 Quick Action Tiles below the Prayer Table
-                item {
-                    Column(
+                // 3. Compact Action Strip: Adhan Play/Stop Pill + Salawat +1 Pill
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        onClick = {
+                            TactileFeedback.playTap(context, soundOn)
+                            AdhanAudioPlayer.toggle(context, activeVoice.id)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isAdhanPlaying) Color(0xFF2D6580).copy(alpha = 0.94f) else SapphireAbyss.copy(alpha = 0.72f),
+                        border = BorderStroke(
+                            1.2.dp,
+                            if (isAdhanPlaying) GoldSpecular else PureWhite.copy(alpha = 0.36f)
+                        ),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .weight(1.15f)
+                            .height(48.dp)
+                            .testTag("dash_makkah_adhan_btn")
                     ) {
-                        for (rowIdx in 0 until 3) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                for (colIdx in 0 until 2) {
-                                    val item = gridItems[rowIdx * 2 + colIdx]
-                                    ThreeDGridTile(
-                                        item = item,
-                                        onClick = { onNavigate(item.route) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Salawat Upon Prophet Muhammad ﷺ Interactive 3D Card
-                item {
-                    val totalTasbeeh = bundle.localState.adhkarProgress.totalTasbeeh
-                    ThreeDParchmentCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp)
-                            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
-                        cornerRadius = 22.dp
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = if (isArabic) "الصلاة على النبي ﷺ" else "Salawat Reminder ﷺ",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = SapphireDeep,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Surface(shape = RoundedCornerShape(50), color = SapphireDeep) {
-                                    Text(
-                                        text = if (isArabic) "رصيدك: $totalTasbeeh" else "Total: $totalTasbeeh",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = GoldSpecular,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ",
-                                fontFamily = QuranMushafFontFamily,
-                                fontSize = 22.sp,
-                                lineHeight = 34.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = DarkText
+                            Icon(
+                                imageVector = if (isAdhanPlaying) Icons.Default.Stop else Icons.Default.VolumeUp,
+                                contentDescription = null,
+                                tint = GoldSpecular,
+                                modifier = Modifier.size(18.dp)
                             )
-                            ThreeDGoldPillButton(
-                                text = if (isArabic) "صلِّ على النبي ﷺ (+1)" else "Send Salawat ﷺ (+1)",
-                                icon = Icons.Default.TouchApp,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    TactileFeedback.playBeadClick(context, soundOn)
-                                    onIncrementSalawat()
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (isAdhanPlaying) {
+                                    if (isArabic) "إيقاف الأذان" else "Stop Adhan"
+                                } else {
+                                    if (isArabic) "استماع للأذان" else "Play Adhan"
                                 },
-                                modifier = Modifier.fillMaxWidth(),
-                                height = 50.dp
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PureWhite,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            TactileFeedback.playBeadClick(context, soundOn)
+                            onIncrementSalawat()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.2.dp, GoldSpecular),
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.horizontalGradient(listOf(PremiumGold, GoldSpecular, PremiumGoldDark)))
+                            .testTag("dash_salawat_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.TouchApp,
+                                contentDescription = null,
+                                tint = SapphireAbyss,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = if (isArabic) "صلِّ ﷺ +1 ($totalTasbeeh)" else "Salawat +1 ($totalTasbeeh)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = SapphireAbyss,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
 
-                // 30% Online Sponsored Ad Slot
-                item {
-                    SponsoredAdCard(
-                        placementKey = "dashboard_footer",
-                        isOnline = bundle.isOnline,
-                        isArabic = isArabic,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
+                // 4. Compact 3 x 2 Quick Action Grid (always visible without scrolling!)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (rowIdx in 0 until 2) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            for (colIdx in 0 until 3) {
+                                val item = gridItems[rowIdx * 3 + colIdx]
+                                CompactThreeDGridTile(
+                                    item = item,
+                                    onClick = {
+                                        TactileFeedback.playTap(context, soundOn)
+                                        onNavigate(item.route)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -867,7 +826,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun ThreeDGridTile(
+private fun CompactThreeDGridTile(
     item: LuxuryHubGridItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -875,24 +834,24 @@ private fun ThreeDGridTile(
     ThreeDEmeraldCard(
         onClick = onClick,
         modifier = modifier
-            .height(108.dp)
+            .height(62.dp)
             .testTag("dash_hub_${item.route}"),
-        cornerRadius = 20.dp,
-        borderWidth = 1.6.dp
+        cornerRadius = 14.dp,
+        borderWidth = 1.2.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             if (item.isTasbeehBeads) {
-                Canvas(modifier = Modifier.size(42.dp)) {
+                Canvas(modifier = Modifier.size(24.dp)) {
                     val cx = size.width / 2f
-                    val cy = size.height * 0.44f
+                    val cy = size.height * 0.45f
                     val r = size.minDimension * 0.34f
-                    val count = 12
+                    val count = 10
                     for (i in 0 until count) {
                         val a = (2.0 * Math.PI * i) / count
                         val bx = cx + r * kotlin.math.cos(a).toFloat()
@@ -900,62 +859,36 @@ private fun ThreeDGridTile(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(GoldSpecular, PremiumGold, PremiumGoldDark),
-                                center = Offset(bx - 1.5f, by - 1.5f),
-                                radius = 6f
+                                center = Offset(bx - 1f, by - 1f),
+                                radius = 4f
                             ),
-                            radius = 4.6f,
+                            radius = 2.8f,
                             center = Offset(bx, by)
                         )
                     }
-                    val tasselTop = cy + r + 3f
+                    val tasselTop = cy + r + 2f
                     drawLine(
                         brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGoldDark)),
                         start = Offset(cx, tasselTop),
-                        end = Offset(cx - 4f, tasselTop + 10f),
-                        strokeWidth = 2.6f,
-                        cap = StrokeCap.Round
-                    )
-                    drawLine(
-                        brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGoldDark)),
-                        start = Offset(cx, tasselTop),
-                        end = Offset(cx, tasselTop + 12f),
-                        strokeWidth = 2.8f,
-                        cap = StrokeCap.Round
-                    )
-                    drawLine(
-                        brush = Brush.verticalGradient(listOf(GoldSpecular, PremiumGoldDark)),
-                        start = Offset(cx, tasselTop),
-                        end = Offset(cx + 4f, tasselTop + 10f),
-                        strokeWidth = 2.6f,
+                        end = Offset(cx, tasselTop + 6f),
+                        strokeWidth = 2f,
                         cap = StrokeCap.Round
                     )
                 }
             } else {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(PremiumGold.copy(alpha = 0.28f), Color.Transparent)
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.title,
-                        tint = GoldSpecular,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = item.title,
+                    tint = GoldSpecular,
+                    modifier = Modifier.size(22.dp)
+                )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = PureWhite,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

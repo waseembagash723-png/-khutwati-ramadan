@@ -200,8 +200,8 @@ data class NotificationSettings(
     val leadMinutes: Long = 15L,
     val preAdhanMinutes: Long = 0L,
     val silentAfterAdhanMinutes: Long = 0L,
-    val selectedMuezzinId: String = "makkah_mulla",
-    val uiSoundVolume: Float = 0.55f,
+    val selectedMuezzinId: String = "madinah_calm",
+    val uiSoundVolume: Float = 0.35f,
     val quietStartHour: Long = 0L,
     val quietEndHour: Long = 3L,
     val language: String = "ar"

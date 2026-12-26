@@ -44,10 +44,10 @@ object NotificationScheduler {
 
             val prayersChannel = NotificationChannel(
                 CHANNEL_PRAYERS,
-                "مؤذن الحرم المكي ومواقيت الصلاة",
+                "الأذان ومواقيت الصلاة",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "تنبيهات الأذان ومواقيت الصلاة والسحور والإفطار مع صور بيت المقدس والحرمين"
+                description = "تنبيهات الأذان الهادئة ومواقيت الصلاة والسحور والإفطار مع أزرار الإيقاف السريع"
                 enableVibration(true)
                 setSound(customToneUri, audioAttrs)
             }
@@ -93,9 +93,22 @@ object NotificationScheduler {
         body: String,
         isPrayer: Boolean = false,
         isAdhkar: Boolean = false,
+        alertType: InAppAlertType = when {
+            isPrayer -> InAppAlertType.ADHAN
+            isAdhkar -> InAppAlertType.ADHKAR
+            else -> InAppAlertType.INFO
+        },
         @DrawableRes imageResId: Int = R.drawable.img_bait_al_maqdis,
         notificationId: Int = (System.currentTimeMillis() % 10000).toInt()
     ): Boolean {
+        // Always surface inside the app so users see alerts & Stop/Dismiss buttons directly
+        InAppNotificationCenter.show(
+            title = title,
+            body = body,
+            type = alertType,
+            notificationId = notificationId
+        )
+
         ensureChannels(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -113,6 +126,18 @@ object NotificationScheduler {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        val dismissIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+            action = NotificationActionReceiver.ACTION_DISMISS
+            putExtra(NotificationActionReceiver.EXTRA_NOTIF_ID, notificationId)
+        }
+        val dismissPending = PendingIntent.getBroadcast(
+            context,
+            notificationId + 5000,
+            dismissIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val channelId = when {
             isPrayer -> CHANNEL_PRAYERS
             isAdhkar -> CHANNEL_ADHKAR
@@ -128,6 +153,23 @@ object NotificationScheduler {
             .setAutoCancel(true)
             .setContentIntent(pending)
             .setPriority(if (isPrayer || isAdhkar) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+
+        if (isPrayer && alertType == InAppAlertType.ADHAN) {
+            val stopAdhanIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_STOP_ADHAN
+                putExtra(NotificationActionReceiver.EXTRA_NOTIF_ID, notificationId)
+            }
+            val stopAdhanPending = PendingIntent.getBroadcast(
+                context,
+                notificationId + 9000,
+                stopAdhanIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(android.R.drawable.ic_media_pause, "إيقاف الأذان", stopAdhanPending)
+            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", dismissPending)
+        } else {
+            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "تم / إغلاق", dismissPending)
+        }
 
         if (picture != null) {
             builder
@@ -187,6 +229,7 @@ object NotificationScheduler {
             body = body,
             isPrayer = false,
             isAdhkar = true,
+            alertType = InAppAlertType.SALAWAT,
             imageResId = R.drawable.img_masjid_nabawi,
             notificationId = 1002
         )
@@ -206,6 +249,7 @@ object NotificationScheduler {
             body = body,
             isPrayer = false,
             isAdhkar = true,
+            alertType = InAppAlertType.ADHKAR,
             imageResId = R.drawable.img_bait_al_maqdis,
             notificationId = 1003
         )
@@ -286,14 +330,31 @@ object NotificationScheduler {
         )
 
         if (settings.prayersEnabled) {
+            val preMin = settings.preAdhanMinutes.toInt().coerceIn(0, 60)
+            val silentHint = if (settings.silentAfterAdhanMinutes > 0L) {
+                if (isArabic) " • تذكير الصامت بعد الأذان ${settings.silentAfterAdhanMinutes} د" else " • Silent reminder: ${settings.silentAfterAdhanMinutes}m"
+            } else ""
             prayerSlots.forEach { (slot, imgRes) ->
                 val (code, mins, pName) = slot
                 val title = if (isArabic) "حان الآن موعد أذان $pName" else "$pName Prayer Time ($cityName)"
-                val body = if (isArabic) "مدينة $cityName • حيّ على الصلاة، اللهم تقبل طاعاتنا" else "Time for $pName prayer in $cityName"
+                val body = if (isArabic) "مدينة $cityName • حيّ على الصلاة، اللهم تقبل طاعاتنا$silentHint" else "Time for $pName prayer in $cityName$silentHint"
                 scheduleSingle(code, nextTriggerMillis(mins), title, body, isPrayer = true, imageResId = imgRes)
+
+                if (preMin > 0) {
+                    val preCode = code + 100
+                    val preTime = (mins - preMin + 1440) % 1440
+                    val preTitle = if (isArabic) "اقترب موعد صلاة $pName" else "$pName Prayer Soon"
+                    val preBody = if (isArabic) "تبقّى $preMin دقيقة على أذان $pName في $cityName" else "$preMin minutes until $pName in $cityName"
+                    scheduleSingle(preCode, nextTriggerMillis(preTime), preTitle, preBody, isPrayer = false, imageResId = imgRes)
+                } else {
+                    cancelAlarm(code + 100)
+                }
             }
         } else {
-            prayerSlots.forEach { (slot, _) -> cancelAlarm(slot.first) }
+            prayerSlots.forEach { (slot, _) ->
+                cancelAlarm(slot.first)
+                cancelAlarm(slot.first + 100)
+            }
         }
 
         if (settings.suhoorEnabled) {

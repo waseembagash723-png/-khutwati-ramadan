@@ -28,6 +28,24 @@ data class AdhanPlaybackState(
 object MuezzinCatalog {
     val voices: List<MuezzinVoice> = listOf(
         MuezzinVoice(
+            id = "madinah_calm",
+            nameAr = "أذان الحرم المدني — هادئ",
+            nameEn = "Al-Haram al-Madani (Calm)",
+            subtitleAr = "صوت هادئ وواضح من المسجد النبوي",
+            subtitleEn = "Calm & clear Masjid an-Nabawi call",
+            rawResId = R.raw.adhan_madinah_calm,
+            imageResId = R.drawable.img_masjid_nabawi
+        ),
+        MuezzinVoice(
+            id = "mishary_calm",
+            nameAr = "الشيخ مشاري العفاسي",
+            nameEn = "Sheikh Mishary Alafasy",
+            subtitleAr = "صوت عذب وواضح وهادئ جداً",
+            subtitleEn = "Gentle, clear & serene recitation",
+            rawResId = R.raw.adhan_mishary_calm,
+            imageResId = R.drawable.img_bait_al_maqdis
+        ),
+        MuezzinVoice(
             id = "makkah_mulla",
             nameAr = "الشيخ علي بن أحمد ملا",
             nameEn = "Sheikh Ali Ahmed Mulla",
@@ -70,7 +88,7 @@ object MuezzinCatalog {
 }
 
 /**
- * Reliable offline-first Adhan MediaPlayer for Al-Haram al-Makki voices.
+ * Reliable offline-first Adhan MediaPlayer for calm, clear Haramain & Sheikh voices.
  */
 object AdhanAudioPlayer {
 
@@ -79,7 +97,9 @@ object AdhanAudioPlayer {
 
     private var player: MediaPlayer? = null
 
-    fun play(context: Context, muezzinId: String = "makkah_mulla") {
+    fun play(context: Context, muezzinId: String = "madinah_calm") {
+        // Never overlap Adhan with Quran recitation
+        QuranAudioPlayer.stop()
         stop()
         val voice = MuezzinCatalog.byId(muezzinId)
         val appCtx = context.applicationContext
@@ -96,6 +116,7 @@ object AdhanAudioPlayer {
                 afd.close()
                 setOnCompletionListener {
                     stop()
+                    InAppNotificationCenter.dismissIfType(InAppAlertType.ADHAN)
                 }
                 setOnErrorListener { _, _, _ ->
                     stop()
@@ -115,6 +136,7 @@ object AdhanAudioPlayer {
         val current = _state.value
         if (current.isPlaying && current.playingMuezzinId == muezzinId) {
             stop()
+            InAppNotificationCenter.dismissIfType(InAppAlertType.ADHAN)
         } else {
             play(context, muezzinId)
         }

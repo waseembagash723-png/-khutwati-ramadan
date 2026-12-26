@@ -23,7 +23,7 @@ import com.example.R
 object TactileFeedback {
 
     @Volatile
-    var uiVolumeScale: Float = 0.55f
+    var uiVolumeScale: Float = 0.35f
 
     private var soundPool: SoundPool? = null
     private var tapSoundId: Int = 0
@@ -128,41 +128,41 @@ object TactileFeedback {
     fun playAppIntro(context: Context, soundEnabled: Boolean = true) {
         ensureSoundPool(context)
         if (!soundEnabled || uiVolumeScale <= 0.02f) return
-        playThemeSegment(context, R.raw.theme_app_launch, relativeGain = 0.70f)
+        playThemeSegment(context, R.raw.theme_app_launch, relativeGain = 0.48f)
     }
 
     fun playMenuOpen(context: Context, soundEnabled: Boolean = true) {
-        vibrate(context, durationMs = 20L, amplitude = 95)
+        vibrate(context, durationMs = 20L, amplitude = 90)
         if (!soundEnabled || uiVolumeScale <= 0.02f) return
-        playThemeSegment(context, R.raw.theme_menu_open, relativeGain = 0.62f)
+        playThemeSegment(context, R.raw.theme_menu_open, relativeGain = 0.42f)
     }
 
     fun playTap(context: Context, soundEnabled: Boolean = true) {
-        vibrate(context, durationMs = 14L, amplitude = 75)
+        vibrate(context, durationMs = 14L, amplitude = 70)
         if (!soundEnabled || uiVolumeScale <= 0.02f) return
         val now = System.currentTimeMillis()
         if (now - lastTapMs < 75L) return
         lastTapMs = now
         val sp = ensureSoundPool(context)
         if (sp != null && tapLoaded && tapSoundId != 0) {
-            val gain = (uiVolumeScale * 0.42f).coerceIn(0.04f, 0.55f)
+            val gain = (uiVolumeScale * 0.30f).coerceIn(0.03f, 0.42f)
             sp.play(tapSoundId, gain, gain, 1, 0, 1.0f)
         }
     }
 
     fun playBeadClick(context: Context, soundEnabled: Boolean = true) {
-        vibrate(context, durationMs = 24L, amplitude = 130)
+        vibrate(context, durationMs = 24L, amplitude = 120)
         if (!soundEnabled || uiVolumeScale <= 0.02f) return
         val sp = ensureSoundPool(context)
         if (sp != null && tapLoaded && tapSoundId != 0) {
-            val gain = (uiVolumeScale * 0.50f).coerceIn(0.05f, 0.65f)
-            sp.play(tapSoundId, gain, gain, 1, 0, 1.08f)
+            val gain = (uiVolumeScale * 0.36f).coerceIn(0.04f, 0.48f)
+            sp.play(tapSoundId, gain, gain, 1, 0, 1.06f)
         }
     }
 
     fun playMilestoneChime(context: Context, soundEnabled: Boolean = true) {
-        vibrate(context, durationMs = 55L, amplitude = 180)
+        vibrate(context, durationMs = 45L, amplitude = 150)
         if (!soundEnabled || uiVolumeScale <= 0.02f) return
-        playThemeSegment(context, R.raw.theme_notif_chime, relativeGain = 0.72f)
+        playThemeSegment(context, R.raw.theme_notif_chime, relativeGain = 0.50f)
     }
 }

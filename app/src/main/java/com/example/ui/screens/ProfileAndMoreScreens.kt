@@ -250,7 +250,7 @@ fun MoreHubScreen(
         ),
         MoreMenuCategory(
             number = if (isArabic) "٣" else "3",
-            title = if (isArabic) "رمضان اليومي والإعدادات" else "Daily Life & Settings",
+            title = if (isArabic) "رمضان اليومي والحساب" else "Daily Life & Profile",
             items = listOf(
                 MoreMenuEntry(
                     title = "${strings.mealPlannerTitle} & ${strings.shoppingListTitle}",
@@ -269,12 +269,6 @@ fun MoreHubScreen(
                     description = if (isArabic) "حساب الزكاة الواجبة وتسجيل صدقاتك اليومية" else "Calculate Zakat easily and log daily charity",
                     icon = Icons.Default.VolunteerActivism,
                     route = "zakat"
-                ),
-                MoreMenuEntry(
-                    title = strings.settingsTitle,
-                    description = if (isArabic) "تغيير اللغة (عربي / إنجليزي) والوضع الليلي" else "Switch language (Arabic / English) and Dark Mode",
-                    icon = Icons.Default.Settings,
-                    route = "settings"
                 ),
                 MoreMenuEntry(
                     title = if (isArabic) "الملف الشخصي والنسخ الاحتياطي" else "Profile & Local Backup",
@@ -852,7 +846,7 @@ fun SettingsScreen(
                     // 9b. اختيار صوت المؤذن (الحرم المكي)
                     item {
                         ReferencePreferenceRow(
-                            title = if (isArabic) "صوت المؤذن — الحرم المكي" else "Muezzin Voice — Makkah",
+                            title = if (isArabic) "صوت المؤذن — الحرمين والشيوخ" else "Muezzin Voice — Calm & Clear",
                             subtitle = if (isArabic) "${currentMuezzin.nameAr} (${currentMuezzin.subtitleAr})" else "${currentMuezzin.nameEn} (${currentMuezzin.subtitleEn})",
                             isDropdown = true,
                             onClick = { showMuezzinDialog = true },

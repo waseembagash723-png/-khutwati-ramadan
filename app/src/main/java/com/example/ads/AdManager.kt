@@ -5,7 +5,7 @@ import java.util.Collections
 object AdConfig {
     const val AD_URL = "https://asiafilm.org/4/60497e9f96d142334c56f9aa8b8ea220"
     const val AD_ZONE_ID = "32841069"
-    const val AD_SHOW_RATIO_PERCENT = 30
+    const val AD_SHOW_RATIO_PERCENT = 20
 
     fun requestHeaders(): Map<String, String> = mapOf(
         "X-Ad-Zone-Id" to AD_ZONE_ID,
@@ -14,8 +14,8 @@ object AdConfig {
 }
 
 /**
- * Balanced 30% ad-impression scheduler.
- * Guarantees 3 out of every 10 eligible screen visits show an ad (30%) when online,
+ * Balanced 20% ad-impression scheduler.
+ * Guarantees 2 out of every 10 eligible screen visits show an ad (20%) when online,
  * and 0% when offline.
  */
 object AdFrequencyController {
@@ -25,8 +25,8 @@ object AdFrequencyController {
 
     private fun refillDeckLocked() {
         deck.clear()
-        repeat(3) { deck.add(true) }
-        repeat(7) { deck.add(false) }
+        repeat(2) { deck.add(true) }
+        repeat(8) { deck.add(false) }
         Collections.shuffle(deck)
     }
 

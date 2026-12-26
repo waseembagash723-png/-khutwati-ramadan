@@ -186,8 +186,8 @@ class PreferencesStore(private val context: Context) {
                 leadMinutes = (p[Keys.NOTIF_LEAD] ?: 15).toLong(),
                 preAdhanMinutes = (p[Keys.NOTIF_PRE_ADHAN] ?: 0).toLong(),
                 silentAfterAdhanMinutes = (p[Keys.NOTIF_SILENT_AFTER] ?: 0).toLong(),
-                selectedMuezzinId = p[Keys.NOTIF_MUEZZIN_ID] ?: "makkah_mulla",
-                uiSoundVolume = (p[Keys.UI_SOUND_VOLUME] ?: 0.55f).coerceIn(0f, 1f),
+                selectedMuezzinId = p[Keys.NOTIF_MUEZZIN_ID] ?: "madinah_calm",
+                uiSoundVolume = (p[Keys.UI_SOUND_VOLUME] ?: 0.35f).coerceIn(0f, 1f),
                 quietStartHour = (p[Keys.QUIET_START] ?: 0).toLong(),
                 quietEndHour = (p[Keys.QUIET_END] ?: 3).toLong(),
                 language = lang.code

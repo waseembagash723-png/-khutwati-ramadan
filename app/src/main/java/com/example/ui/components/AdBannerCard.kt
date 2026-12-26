@@ -176,21 +176,34 @@ fun SponsoredAdCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("sponsored_ad_card_$placementKey"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = com.example.ui.theme.SapphireAbyss.copy(alpha = 0.72f)),
-        border = BorderStroke(1.2.dp, com.example.ui.theme.PureWhite.copy(alpha = 0.38f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        border = BorderStroke(1.dp, com.example.ui.theme.PureWhite.copy(alpha = 0.30f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp),
+                    color = PremiumGold,
+                    trackColor = PremiumGoldLight.copy(alpha = 0.25f)
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(com.example.ui.theme.SapphireAbyss.copy(alpha = 0.88f))
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                    .background(com.example.ui.theme.SapphireAbyss.copy(alpha = 0.86f))
+                    .padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = PremiumGold
@@ -200,14 +213,30 @@ fun SponsoredAdCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = com.example.ui.theme.SapphireAbyss,
                             fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = "#${AdConfig.AD_ZONE_ID}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = PremiumGoldLight
+                        color = PremiumGoldLight.copy(alpha = 0.85f),
+                        maxLines = 1
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(com.example.ui.theme.SapphireAbyss.copy(alpha = 0.55f))
+                ) {
+                    AndroidView(
+                        factory = { webView },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
                     )
                 }
 
@@ -220,7 +249,7 @@ fun SponsoredAdCard(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                             contentDescription = if (isArabic) "فتح الإعلان" else "Open Ad",
                             tint = PremiumGoldLight,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     IconButton(
@@ -231,32 +260,10 @@ fun SponsoredAdCard(
                             imageVector = Icons.Default.Close,
                             contentDescription = if (isArabic) "إغلاق الإعلان" else "Close Ad",
                             tint = PremiumGoldLight,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
-            }
-
-            if (isLoading) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = PremiumGold,
-                    trackColor = PremiumGoldLight.copy(alpha = 0.4f)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(132.dp)
-                    .clip(RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp))
-            ) {
-                AndroidView(
-                    factory = { webView },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(132.dp)
-                )
             }
         }
     }

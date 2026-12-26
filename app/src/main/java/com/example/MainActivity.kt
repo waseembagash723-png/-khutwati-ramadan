@@ -10,18 +10,36 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -67,6 +86,9 @@ import com.example.domain.model.PrayerSettings
 import com.example.domain.model.ScheduleStatus
 import com.example.domain.model.UserPreferences
 import com.example.domain.model.UserProfile
+import com.example.domain.services.AdhanAudioPlayer
+import com.example.domain.services.InAppAlertType
+import com.example.domain.services.InAppNotificationCenter
 import com.example.domain.services.NotificationScheduler
 import com.example.domain.services.TactileFeedback
 import com.example.localization.stringsFor
@@ -184,7 +206,7 @@ private fun KhutwatiRootApp(
         }
     }
 
-    val topTabRoutes = setOf("home", "quran", "profile", "settings")
+    val topTabRoutes = setOf("home", "quran", "adhkar", "plan")
     val showBottomBar = currentRoute in topTabRoutes
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
@@ -245,8 +267,8 @@ private fun KhutwatiRootApp(
                     val navItems = listOf(
                         Triple("home", if (isArabic) "الرئيسية" else "Home", Icons.Default.Home),
                         Triple("quran", if (isArabic) "القرآن" else "Quran", Icons.Default.MenuBook),
-                        Triple("profile", if (isArabic) "حسابي" else "Account", Icons.Default.Person),
-                        Triple("settings", if (isArabic) "الإعدادات" else "Settings", Icons.Default.Settings)
+                        Triple("adhkar", if (isArabic) "الأذكار" else "Adhkar", Icons.Default.VolunteerActivism),
+                        Triple("plan", if (isArabic) "خطتي" else "My Plan", Icons.Default.EventNote)
                     )
                     Column {
                         HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f), thickness = 1.dp)
@@ -663,11 +685,11 @@ private fun KhutwatiRootApp(
                                     popUpTo(0) { inclusive = true }
                                 }
                             },
-                            onOpenSettings = { navigateTop("settings") },
+                            onOpenSettings = { navController.navigate("settings") },
                             onNavigate = { route ->
                                 if (route in topTabRoutes) navigateTop(route) else navController.navigate(route)
                             },
-                            onBack = null
+                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -684,7 +706,7 @@ private fun KhutwatiRootApp(
                             onSaveNotificationSettings = { viewModel.saveNotificationSettings(it) },
                             onUpdatePrayerSettings = { viewModel.updatePrayerSettings(it) },
                             onUpdateHijriOffset = { viewModel.setHijriDayOffset(it) },
-                            onBack = null
+                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -694,6 +716,123 @@ private fun KhutwatiRootApp(
 
                     composable("help") {
                         HelpSupportScreen(isArabic = isArabic, strings = strings, onBack = { navController.popBackStack() })
+                    }
+                }
+
+                // Floating In-App Alert Banner for Adhan / Adhkar / Salawat with direct Stop & Dismiss actions
+                val activeAlert by InAppNotificationCenter.activeAlert.collectAsStateWithLifecycle()
+                AnimatedVisibility(
+                    visible = activeAlert != null,
+                    enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    activeAlert?.let { alert ->
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = com.example.ui.theme.SapphireAbyss.copy(alpha = 0.96f),
+                            border = BorderStroke(1.5.dp, GoldSpecular),
+                            shadowElevation = 12.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("in_app_notification_banner")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = GoldSpecular,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = alert.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = GoldSpecular,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = alert.body,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = androidx.compose.ui.graphics.Color.White,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)
+                                ) {
+                                    if (alert.type == InAppAlertType.ADHAN) {
+                                        Surface(
+                                            onClick = {
+                                                AdhanAudioPlayer.stop()
+                                                runCatching { NotificationManagerCompat.from(context).cancel(alert.notificationId) }
+                                                InAppNotificationCenter.dismiss()
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            color = com.example.ui.theme.ErrorRed.copy(alpha = 0.90f),
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("in_app_stop_adhan_btn")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                            ) {
+                                                Icon(Icons.Default.Stop, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(
+                                                    text = if (isArabic) "إيقاف الأذان" else "Stop Adhan",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = androidx.compose.ui.graphics.Color.White,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = {
+                                            runCatching { NotificationManagerCompat.from(context).cancel(alert.notificationId) }
+                                            InAppNotificationCenter.dismiss()
+                                        },
+                                        shape = RoundedCornerShape(50),
+                                        color = GoldSpecular,
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("in_app_dismiss_alert_btn")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.Close, contentDescription = null, tint = com.example.ui.theme.SapphireAbyss, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                text = if (isArabic) "إغلاق" else "Dismiss",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = com.example.ui.theme.SapphireAbyss,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
