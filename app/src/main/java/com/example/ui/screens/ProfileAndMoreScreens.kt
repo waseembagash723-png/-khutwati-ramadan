@@ -1395,6 +1395,35 @@ private fun ReferenceSwitchRow(
 
 @Composable
 fun PrivacyScreen(isArabic: Boolean, strings: AppStrings, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val policyText = if (isArabic) {
+        """
+        سياسة الخصوصية — خُطَّتي الرمضانية (Khutwati Ramadan)
+        اسم الحزمة: com.aistudio.khutwatiramadan.qrxmzk
+        آخر تحديث: 26 ديسمبر 2026
+
+        • التخزين المحلي: جميع بيانات خطتك وصلواتك وتقدمك في القرآن والأذكار والسبحة تُحفظ محلياً على جهازك فقط دون الحاجة لأي حساب أو تسجيل دخول.
+        • الموقع التقريبي: يُستخدم محلياً فقط لحساب مواقيت الصلاة واتجاه القبلة بدقة، مع إمكانية اختيار المدينة يدوياً دون منح الإذن.
+        • الإشعارات والاهتزاز: لإرسال تنبيهات الأذان والأذكار والصلاة على النبي ﷺ مع أزرار الإيقاف والإغلاق السريع.
+        • الاتصال بالإنترنت: يُستخدم لبث تلاوات القرآن الكريم المرتبة عبر cdn.mp3quran.net ولعرض شريط إعلانات صغير بنسبة 20% تقريباً عند توفر الإنترنت (معرف الملف التعريفي: 32841069).
+        • تصدير البيانات وحذفها: يمكنك تصدير نسخة JSON أو حذف كافة بياناتك نهائياً في أي وقت من شاشة حسابي.
+        • التواصل: english775128519@gmail.com
+        """.trimIndent()
+    } else {
+        """
+        Privacy Policy — Khutwati Ramadan
+        Package: com.aistudio.khutwatiramadan.qrxmzk
+        Last Updated: December 26, 2026
+
+        • Local Storage: Your Ramadan schedule, prayer settings, Quran progress, Adhkar, and Tasbeeh are stored locally on your device only with no account or sign-in required.
+        • Approximate Location: Used on-device only for prayer times and Qibla direction. You can also select a city manually.
+        • Notifications & Vibration: Used for Adhan, Adhkar, and Salawat reminders with quick Stop and Dismiss actions.
+        • Internet Access: Used to stream ordered Quran recitations from cdn.mp3quran.net and display a compact ad banner (~20% frequency when online, Zone ID: 32841069).
+        • Export & Deletion: You can export a JSON backup or permanently delete all local data anytime from the Account screen.
+        • Contact: english775128519@gmail.com
+        """.trimIndent()
+    }
+
     EmeraldLuxuryBackdrop {
         Column(modifier = Modifier.fillMaxSize()) {
             LuxuryTopHeader(
@@ -1417,15 +1446,31 @@ fun PrivacyScreen(isArabic: Boolean, strings: AppStrings, onBack: () -> Unit) {
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
-                                text = if (isArabic)
-                                    "• جميع بيانات خطتك وصلواتك وتقدمك في القرآن تُحفظ محلياً بالكامل على جهازك دون الحاجة لأي حساب أو تسجيل دخول.\n• التطبيق يعمل بشكل كامل بدون إنترنت، ويعرض محتوى دعائياً متوازناً فقط عند توفر الاتصال لدعم التطوير.\n• يمكنك تصدير نسخة JSON أو حذف كافة بياناتك في أي وقت من شاشة حسابي."
-                                else
-                                    "• Your Ramadan schedule, prayers, tasks, and Quran progress are stored privately on your device with no account or sign-in required.\n• The app works completely offline and only displays balanced ad banners when connected.\n• You can export a JSON backup or erase all local records anytime from Account.",
+                                text = policyText,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = PureWhite
                             )
                         }
                     }
+                }
+                item {
+                    ThreeDGoldPillButton(
+                        text = if (isArabic) "مشاركة / نسخ نص سياسة الخصوصية" else "Share / Copy Privacy Policy",
+                        icon = Icons.Default.Share,
+                        onClick = {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, if (isArabic) "سياسة الخصوصية — خُطَّتي الرمضانية" else "Privacy Policy — Khutwati Ramadan")
+                                putExtra(Intent.EXTRA_TEXT, policyText)
+                            }
+                            context.startActivity(
+                                Intent.createChooser(shareIntent, if (isArabic) "مشاركة سياسة الخصوصية" else "Share Privacy Policy")
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("privacy_share_btn")
+                    )
                 }
             }
         }
